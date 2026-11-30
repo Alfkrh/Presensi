@@ -237,7 +237,7 @@ export default function DataPesertaPage() {
         title="Data Peserta"
         description="Kelola peserta PKL/Magang: tambah, edit, dan hapus. Peserta bisa login lewat portal dengan Nomor ID PKL/Magang mereka."
         actions={<Button icon="plus" onClick={openAdd}>Tambah Peserta</Button>}
-        badge={                                     <Badge tone="slate"><span className="tabular-nums">{total}</span> peserta</Badge>}
+        badge={                                     <Badge tone="slate"><span className="tabular-nums">{total}</span> peserta                    </Badge>}
       />
 
       {error ? <Alert tone="danger" title="Terjadi kesalahan">{error}</Alert> : null}
@@ -316,7 +316,7 @@ export default function DataPesertaPage() {
                             <Avatar name={p.nama} size={36} />
                           )}
                           <span className="font-semibold text-slate-800">{p.nama}</span>
-                          {p.status === "SELESAI" && <Badge tone="slate">Selesai</Badge>}
+                          {p.status === "SELESAI" && <Badge tone="slate">Selesai                    </Badge>}
                         </div>
                       </td>
                       <td className="px-4 py-3">
@@ -325,30 +325,12 @@ export default function DataPesertaPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                                                                          <Badge
-                           tone={
-                             (p.jenis === "MAGANG"
-                               ? ("indigo" as const)
-                               : ("emerald" as const)) as BadgeTone
-                           }
-                         >
-                           {p.jenis}
-                         </Badge>            
+                                                                                                   <Badge p.jenis===  
                       </td>
                       <td className="px-4 py-3 text-slate-700">{p.bidang}</td>
                       <td className="px-4 py-3 text-slate-700">{p.sekolah}</td>
                       <td className="px-4 py-3">
-                                                 <Badge
-                           tone={
-                             p.status === "AKTIF"
-                               ? "green"
-                               : p.status === "SELESAI"
-                               ? "slate"
-                               : "amber"
-                           } as BadgeTone
-                         >
-                           {p.status === "AKTIF" ? "Aktif" : p.status === "SELESAI" ? "Selesai" : "Tidak Aktif"}
-                         </Badge>            
+                                                                        <Badge p.status===
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-1.5">
