@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/client";
 import { apiGet, apiSend } from "@/lib/client";
-import { Button, Card, Field, TextInput, Select, TextArea, Modal, Pagination, EmptyState, type BadgeTone, Badge, Alert, cn, Spinner, PageHeader } from "@/components/ui";
+import { Button, Card, Field, TextInput, Select, TextArea, Modal, Pagination, EmptyState, Badge, Alert, cn, Spinner, PageHeader } from "@/components/ui";
 import { HttpError } from "@/lib/http";
 import { Icon, Avatar } from "@/components/icons";
 
@@ -150,25 +150,24 @@ export default function DataPesertaPage() {
     }
   };
 
-  const formSubmit = async (data: FormData) => {
+  const formSubmit = async (formData: FormData) => {
     setSubmitting(true);
     setError(null);
     try {
-      const nama = data.get("nama") as string;
-      const nomorId = data.get("nomorId") as string;
-      const jenis = data.get("jenis") as "PKL" | "MAGANG";
-      const sekolah = data.get("sekolah") as string;
-      const jurusan = (data.get("jurusan") as string) || undefined;
-      const bidangId = (data.get("bidangId") as string) || undefined;
-      const nohp = (data.get("nohp") as string) || undefined;
-      const email = (data.get("email") as string) || undefined;
-      const alamat = (data.get("alamat") as string) || undefined;
-      const status = data.get("status") as StatusPeserta;
-      const tanggalMulai = (data.get("tanggalMulai") as string) || undefined;
-      const tanggalSelesai = (data.get("tanggalSelesai") as string) || undefined;
-      const password = (data.get("password") as string) || undefined;
+      const nama = formData.get("nama") as string;
+      const nomorId = formData.get("nomorId") as string;
+      const jenis = formData.get("jenis") as "PKL" | "MAGANG";
+      const sekolah = formData.get("sekolah") as string;
+      const jurusan = (formData.get("jurusan") as string) || undefined;
+      const bidangId = (formData.get("bidangId") as string) || undefined;
+      const nohp = (formData.get("nohp") as string) || undefined;
+      const email = (formData.get("email") as string) || undefined;
+      const alamat = (formData.get("alamat") as string) || undefined;
+      const status = formData.get("status") as StatusPeserta;
+      const tanggalMulai = (formData.get("tanggalMulai") as string) || undefined;
+      const tanggalSelesai = (formData.get("tanggalSelesai") as string) || undefined;
+      const password = (formData.get("password") as string) || undefined;
 
-      // foto & surat: unggah terlebih dahulu
       let fotoUrl: string | undefined;
       let suratUrl: string | undefined;
       if (fotoPreview) {
@@ -216,19 +215,23 @@ export default function DataPesertaPage() {
     }
   };
 
-  const pickFoto = (dataUrl: string | null) => {
-    setFotoPreview(dataUrl ?? null);
-  };
-
-  const pickSurat = (dataUrl: string | null, name: string) => {
-    setSuratPreview(dataUrl ?? null);
-    setSuratName(name);
-  };
+  const pickFoto = (dataUrl: string | null) => setFotoPreview(dataUrl ?? null);
+  const pickSurat = (dataUrl: string | null, name: string) => { setSuratPreview(dataUrl ?? null); setSuratName(name); };
 
   if (sessLoading) return <Spinner label="Memuat sesi…" />;
   if (!user) {
     return <Alert tone="warning" title="Akses ditolak"><p className="text-slate-600">Akun ini tidak memiliki akses ke menu ini. Silakan masuk dengan akun yang sesuai.</p></Alert>;
   }
+
+  function statusLabel(s: string) {
+    return s === "AKTIF" ? "Aktif" : s === "SELESAI" ? "Selesai" : "Tidak Aktif";
+  }
+
+  const statusTone: Record<StatusPeserta, "green" | "slate" | "amber"> = {
+    AKTIF: "green",
+    SELESAI: "slate",
+    TIDAK_AKTIF: "amber",
+  };
 
   return (
     <div className="space-y-5">
@@ -237,7 +240,7 @@ export default function DataPesertaPage() {
         title="Data Peserta"
         description="Kelola peserta PKL/Magang: tambah, edit, dan hapus. Peserta bisa login lewat portal dengan Nomor ID PKL/Magang mereka."
         actions={<Button icon="plus" onClick={openAdd}>Tambah Peserta</Button>}
-        badge={                                     <Badge tone="slate"><span className="tabular-nums">{total}</span> peserta                    </Badge>}
+        badge={<Badge tone="slate"><span className="tabular-nums">{total}</span> peserta</Badge>}
       />
 
       {error ? <Alert tone="danger" title="Terjadi kesalahan">{error}</Alert> : null}
@@ -316,7 +319,7 @@ export default function DataPesertaPage() {
                             <Avatar name={p.nama} size={36} />
                           )}
                           <span className="font-semibold text-slate-800">{p.nama}</span>
-                          {p.status === "SELESAI" && <Badge tone="slate">Selesai                    </Badge>}
+                          {p.status === "SELESAI" && <Badge tone="slate">Selesai</Badge>}
                         </div>
                       </td>
                       <td className="px-4 py-3">
@@ -325,12 +328,22 @@ export default function DataPesertaPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                                                                                                   <Badge p.jenis===  
+                        <Badge
+                          tone={
+                            (p.jenis === "MAGANG"
+                              ? ("indigo" as const)
+                              : ("emerald" as const))
+                          } as BadgeTone
+                        >
+                          {p.jenis}
+                        </Badge>
                       </td>
                       <td className="px-4 py-3 text-slate-700">{p.bidang}</td>
                       <td className="px-4 py-3 text-slate-700">{p.sekolah}</td>
                       <td className="px-4 py-3">
-                                                                        <Badge p.status===
+                        <Badge tone={statusTone[p.status as StatusPeserta] ?? "slate"}>
+                          {statusLabel(p.status)}
+                        </Badge>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-1.5">
@@ -370,7 +383,7 @@ export default function DataPesertaPage() {
         footer={
           <>
             <Button variant="secondary" onClick={closeModal} disabled={submitting}>Batal</Button>
-                          <Button icon="save" type="submit" disabled={submitting}>
+            <Button icon="save" type="submit" disabled={submitting}>
               {submitting ? "Menyimpan…" : "Simpan"}
             </Button>
             {editId && (
