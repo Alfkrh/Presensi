@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
+  serverExternalPackages: ["@electric-sql/pglite", "pg"],
   partialPrefetching: true,
   turbopack: {
     rules: {
