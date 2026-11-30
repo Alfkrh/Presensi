@@ -6,21 +6,15 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { buttonClass, cn, Field, TextInput } from "@/components/ui";
 import { apiSend, useServerClock } from "@/lib/client";
-import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
 
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const clock = useServerClock();
-  const [tab, setTab] = useState<"admin" | "peserta">("admin");
-  const [username, setUsername] = useState("admin.pkl");
-  const [password, setPassword] = useState("Admin#2026");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
-  const accounts = DEMO_ACCOUNTS.filter((a) =>
-    tab === "peserta" ? a.role === "peserta" : a.role !== "peserta",
-  );
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,9 +25,15 @@ function LoginForm() {
         username,
         password,
       });
+      if (res.user.role === "peserta") {
+        setError(
+          "Akun peserta tidak dapat masuk di halaman admin. Gunakan halaman masuk Portal Presensi Peserta.",
+        );
+        setLoading(false);
+        return;
+      }
       const next = params.get("next");
-      if (res.user.role === "peserta") router.replace("/portal");
-      else router.replace(next && next.startsWith("/pkl-magang") ? next : "/pkl-magang/presensi-dashboard");
+      router.replace(next && next.startsWith("/pkl-magang") ? next : "/pkl-magang/presensi-dashboard");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal masuk.");
@@ -69,7 +69,6 @@ function LoginForm() {
             {[
               "Semua waktu dihitung server dalam WIB (UTC+07:00)",
               "RBAC: Superadmin, Admin PKL, Pembimbing, Operator",
-              "Portal peserta PWA dengan kamera dan GPS",
               "Ekspor Excel, CSV, dan cetak A4 landscape",
             ].map((t) => (
               <li key={t} className="flex items-center gap-2">
@@ -97,35 +96,14 @@ function LoginForm() {
               Server {clock.jamWib} WIB
             </span>
           </div>
-          <h2 className="text-2xl font-bold text-slate-900">Masuk ke G-Apps</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Gunakan akun G-Apps Bapperida Anda untuk melanjutkan.
-          </p>
 
-          <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-            {[
-              { key: "admin", label: "Admin & Pendamping" },
-              { key: "peserta", label: "Peserta" },
-            ].map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => {
-                  setTab(t.key as "admin" | "peserta");
-                  const acc = t.key === "peserta" ? DEMO_ACCOUNTS[4] : DEMO_ACCOUNTS[0];
-                  setUsername(acc.username);
-                  setPassword(acc.password);
-                  setError(null);
-                }}
-                className={cn(
-                  "rounded-lg py-2 text-xs font-semibold transition",
-                  tab === t.key ? "bg-white text-emerald-700 shadow-sm" : "text-slate-500",
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white">
+            <Icon name="dashboard" size={12} /> Admin &amp; Pembimbing
+          </p>
+          <h2 className="mt-2 text-2xl font-bold text-slate-900">Masuk Dashboard Admin</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Khusus Superadmin, Admin PKL &amp; Magang, Pembimbing Lapangan, dan Operator.
+          </p>
 
           <form onSubmit={submit} className="mt-5 space-y-4">
             <Field label="Nama pengguna" required>
@@ -157,30 +135,15 @@ function LoginForm() {
             </button>
           </form>
 
-          <div className="mt-6">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Akun demo
-            </p>
-            <div className="mt-2 space-y-1.5">
-              {accounts.map((a) => (
-                <button
-                  key={a.username}
-                  type="button"
-                  onClick={() => {
-                    setUsername(a.username);
-                    setPassword(a.password);
-                    setError(null);
-                  }}
-                  className="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left hover:border-emerald-300 hover:bg-emerald-50/50"
-                >
-                  <span>
-                    <span className="block text-xs font-semibold text-slate-700">{a.label}</span>
-                    <span className="block text-[10px] text-slate-500">{a.description}</span>
-                  </span>
-                  <span className="font-mono text-[10px] text-slate-400">{a.username}</span>
-                </button>
-              ))}
-            </div>
+          <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-[11px] text-emerald-800">
+            <Icon name="users" size={13} className="mr-1 inline" />
+            Peserta PKL/Magang?{" "}
+            <Link
+              href="/pkl-magang/presensi-peserta/masuk"
+              className="font-semibold underline hover:text-emerald-900"
+            >
+              Masuk di Portal Presensi Peserta
+            </Link>
           </div>
         </div>
       </section>

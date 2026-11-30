@@ -1,5 +1,6 @@
-const CACHE = "gapps-presensi-v1";
-const SHELL = ["/portal", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE = "gapps-presensi-v2";
+const PORTAL = "/pkl-magang/presensi-peserta";
+const SHELL = [PORTAL, "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -34,7 +35,7 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match("/portal"))),
+        .catch(() => caches.match(request).then((cached) => cached || caches.match(PORTAL))),
     );
     return;
   }

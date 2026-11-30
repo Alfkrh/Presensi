@@ -4,6 +4,13 @@ const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     agentFeedback: true,
+    // Semua halaman dashboard/portal dirender penuh di klien, sehingga validasi
+    // "instant navigation" selalu gagal prerender dan memunculkan overlay error
+    // di dev (segment dropped from rendering). Validasi hanya dijalankan untuk
+    // segmen yang memang opt-in lewat `export const instant`.
+    instantInsights: {
+      validationLevel: "manual-warning",
+    },
   },
   cacheComponents: true,
   serverExternalPackages: ["@electric-sql/pglite", "pg"],

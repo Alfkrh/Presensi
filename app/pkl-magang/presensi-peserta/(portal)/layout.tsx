@@ -12,11 +12,13 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
+const BASE = "/pkl-magang/presensi-peserta";
+
 const TABS = [
-  { href: "/portal", label: "Presensi", icon: "check" },
-  { href: "/portal/jurnal", label: "Jurnal", icon: "book" },
-  { href: "/portal/riwayat", label: "Riwayat", icon: "history" },
-  { href: "/portal/profil", label: "Profil", icon: "user" },
+  { href: BASE, label: "Presensi", icon: "check" },
+  { href: `${BASE}/jurnal`, label: "Jurnal", icon: "book" },
+  { href: `${BASE}/riwayat`, label: "Riwayat", icon: "history" },
+  { href: `${BASE}/profil`, label: "Profil", icon: "user" },
 ];
 
 export default function PortalLayout({ children }: { children: ReactNode }) {
@@ -94,7 +96,7 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
       <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
         <div className="grid grid-cols-4">
           {TABS.map((t) => {
-            const active = t.href === "/portal" ? pathname === t.href : pathname.startsWith(t.href);
+            const active = t.href === BASE ? pathname === t.href : pathname.startsWith(t.href);
             return (
               <Link
                 key={t.href}

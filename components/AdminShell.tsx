@@ -122,7 +122,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t border-slate-100 p-3">
-          <Link href="/portal" className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-500 hover:bg-slate-50">
+          <Link href="/pkl-magang/presensi-peserta" className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-500 hover:bg-slate-50">
             <Icon name="external" size={14} /> Buka Portal Peserta
           </Link>
           <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-2.5">

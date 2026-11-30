@@ -165,14 +165,14 @@ export async function seedDatabase(db: Db): Promise<void> {
     pesertaIds.set(p.nomorId, rows[0].id);
   }
 
-  // Akun portal peserta
-  for (const [username, nomorId, nama] of [
-    ["peserta", "PKL-2026-001", "Aditya Pratama"],
-    ["nadia", "MGG-2026-004", "Nadia Putri Rahmawati"],
+  // Akun portal peserta: username = Nomor ID PKL/Magang
+  for (const [nomorId, nama] of [
+    ["PKL-2026-001", "Aditya Pratama"],
+    ["MGG-2026-004", "Nadia Putri Rahmawati"],
   ] as const) {
     await db.query(
       "INSERT INTO app_users (username, password_hash, nama, role, peserta_id) VALUES ($1,$2,$3,'peserta',$4)",
-      [username, hashPassword("Peserta#2026"), nama, pesertaIds.get(nomorId)],
+      [nomorId, hashPassword("Peserta#2026"), nama, pesertaIds.get(nomorId)],
     );
   }
 

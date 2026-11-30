@@ -132,7 +132,7 @@ export async function GET(request: Request) {
         belumIsi: hari.libur ? 0 : Math.max(0, sudahMasuk - sudahIsiJurnal),
         totalKegiatan: jurnalKegiatan[0]?.total ?? 0,
       },
-      linkPortal: "/portal",
+      linkPortal: "/pkl-magang/presensi-peserta",
     });
   });
 }

@@ -2,7 +2,7 @@
   "name": "Presensi PKL & Magang — G-Apps Bapperida",
   "short_name": "Presensi PKL",
   "description": "Portal presensi dan jurnal harian peserta PKL/Magang BAPPERIDA Kabupaten Bogor.",
-  "start_url": "/portal",
+  "start_url": "/pkl-magang/presensi-peserta",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

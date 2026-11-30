@@ -23,6 +23,7 @@ export type Permission =
   | "pkl.presensi.export"
   | "pkl.presensi.settings_view"
   | "pkl.presensi.settings_manage"
+  | "pkl.peserta.manage"
   | "pkl.presensi.portal";
 
 const ALL: Permission[] = [
@@ -40,6 +41,7 @@ const ALL: Permission[] = [
   "pkl.presensi.export",
   "pkl.presensi.settings_view",
   "pkl.presensi.settings_manage",
+  "pkl.peserta.manage",
 ];
 
 export const ROLE_PERMISSIONS: Record<Exclude<Role, "peserta">, Permission[]> = {
@@ -96,7 +98,12 @@ export const ADMIN_MENU: MenuGroup[] = [
       { href: "/pkl-magang/presensi-dashboard/jurnal-harian", label: "Jurnal Harian", icon: "book" },
       { href: "/pkl-magang/presensi-dashboard/laporan", label: "Laporan Presensi", icon: "chart" },
       { href: "/pkl-magang/presensi-dashboard/keterlambatan", label: "Kelola Keterlambatan", icon: "clock" },
-      { href: "/pkl-magang/presensi-dashboard/data-peserta", label: "Data Peserta", icon: "users" },
+      {
+        href: "/pkl-magang/presensi-dashboard/data-peserta",
+        label: "Data Peserta",
+        icon: "users",
+        permission: "pkl.peserta.manage",
+      },
     ],
   },
   {

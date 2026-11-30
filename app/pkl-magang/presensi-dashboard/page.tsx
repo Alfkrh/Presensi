@@ -47,11 +47,11 @@ export default function DashboardPresensiPage() {
   const [updatedAt, setUpdatedAt] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [manualOpen, setManualOpen] = useState(false);
-  const [portalUrl, setPortalUrl] = useState("/portal");
+  const [portalUrl, setPortalUrl] = useState("/pkl-magang/presensi-peserta");
   const { toast, showToast } = useToast();
 
   useEffect(() => {
-    setPortalUrl(`${window.location.origin}/portal`);
+    setPortalUrl(`${window.location.origin}/pkl-magang/presensi-peserta`);
   }, []);
 
   const load = useCallback(async () => {

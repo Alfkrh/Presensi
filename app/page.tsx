@@ -6,7 +6,8 @@ const DEMO = [
   { role: "Superadmin G-Apps", user: "superadmin", pass: "Gapps#2026" },
   { role: "Pembimbing Lapangan", user: "pembimbing", pass: "Bimbing#2026" },
   { role: "Operator Kepegawaian", user: "operator", pass: "Operator#2026" },
-  { role: "Peserta PKL/Magang", user: "peserta", pass: "Peserta#2026" },
+  { role: "Peserta PKL", user: "PKL-2026-001", pass: "Peserta#2026" },
+  { role: "Peserta Magang", user: "MGG-2026-004", pass: "Peserta#2026" },
 ];
 
 export default function Home() {
@@ -42,12 +43,12 @@ export default function Home() {
               pengaturan jadwal/lokasi/approval.
             </p>
             <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300">
-              Masuk dashboard <Icon name="arrowRight" size={16} />
+              Masuk dashboard admin <Icon name="arrowRight" size={16} />
             </span>
           </Link>
 
           <Link
-            href="/portal"
+            href="/pkl-magang/presensi-peserta/masuk"
             className="group rounded-2xl border border-white/10 bg-white/5 p-6 transition hover:border-emerald-400/50 hover:bg-white/10"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300">
@@ -59,7 +60,7 @@ export default function Home() {
               harian, dan riwayat aktivitas.
             </p>
             <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300">
-              Buka portal <Icon name="arrowRight" size={16} />
+              Masuk portal peserta <Icon name="arrowRight" size={16} />
             </span>
           </Link>
         </div>

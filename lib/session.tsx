@@ -27,17 +27,23 @@ export function useSession(checkRole?: "admin" | "peserta") {
         setUser(data.user);
         setLoading(false);
         if (checkRole === "admin" && data.user.role === "peserta") {
-          router.replace("/portal");
+          router.replace("/pkl-magang/presensi-peserta");
         }
         if (checkRole === "peserta" && data.user.role !== "peserta") {
-          router.replace("/pkl-magang/presensi-dashboard");
+          // Sesi yang aktif bukan peserta (mis. admin): tampilkan halaman masuk peserta
+          // alih-alih melempar pengguna ke dashboard.
+          router.replace("/pkl-magang/presensi-peserta/masuk");
         }
       })
       .catch(() => {
         if (!alive) return;
         setLoading(false);
         const next = typeof window !== "undefined" ? window.location.pathname : "";
-        router.replace(`/masuk${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+        if (next.startsWith("/pkl-magang/presensi-peserta")) {
+          router.replace("/pkl-magang/presensi-peserta/masuk");
+        } else {
+          router.replace(`/masuk${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+        }
       });
     return () => {
       alive = false;
