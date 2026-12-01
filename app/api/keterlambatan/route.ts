@@ -27,14 +27,14 @@ export async function GET(request: Request) {
     conds.push(`($${scopeIdx}::uuid IS NULL OR p.pembimbing_user_id = $${scopeIdx})`);
     if (/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) conds.push(`pr.tanggal = $${push(tanggal)}`);
     if (bulan && tahun) {
-      const b = String(bulan).padStart(2, "0");
-      const next = String(Number(bulan) + 1).padStart(2, "0");
+      const bulanNum = Number(bulan);
       const tahunNum = Number(tahun);
-      conds.push(
-        `pr.tanggal >= $${push(`${tahunNum}-${b}-01`)} AND pr.tanggal < ${
-          Number(bulan) === 12 ? `${tahunNum + 1}-01-01` : `${tahunNum}-${next}-01`
-        }`,
-      );
+      const awal = `${tahunNum}-${String(bulanNum).padStart(2, "0")}-01`;
+      const akhir =
+        bulanNum === 12
+          ? `${tahunNum + 1}-01-01`
+          : `${tahunNum}-${String(bulanNum + 1).padStart(2, "0")}-01`;
+      conds.push(`pr.tanggal >= $${push(awal)} AND pr.tanggal < $${push(akhir)}`);
     }
     if (bidang) conds.push(`p.bidang_id = $${push(bidang)}::uuid`);
     if (statusProses && statusProses !== "SEMUA") {
