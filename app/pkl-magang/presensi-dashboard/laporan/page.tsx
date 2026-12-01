@@ -333,15 +333,31 @@ export default function LaporanPresensiPage() {
 
         {error ? <Alert tone="danger">{error}</Alert> : null}
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-          <StatCard label="Jumlah Hadir" value={summary?.hadir ?? 0} icon="check" tone="emerald" small />
-          <StatCard label="Terlambat" value={summary?.terlambat ?? 0} icon="clock" tone="amber" small />
-          <StatCard label="Tidak Terlambat" value={summary?.tidakTerlambat ?? 0} icon="check" tone="teal" small />
-          <StatCard label="Izin" value={summary?.izin ?? 0} icon="mail" tone="violet" small />
-          <StatCard label="Tidak Masuk" value={summary?.tidakMasuk ?? 0} icon="close" tone="orange" small />
-          <StatCard label="Alpha" value={summary?.alpha ?? 0} icon="warning" tone="rose" small />
-          <StatCard label="Tidak Valid" value={summary?.tidakValid ?? 0} icon="warning" tone="red" small />
-          <StatCard label="Presensi Manual" value={summary?.manual ?? 0} icon="edit" tone="slate" small />
+        <div className="flex snap-x gap-3 overflow-x-auto pb-1 [scrollbar-width:thin]">
+          <div className="min-w-[150px] flex-1 snap-start">
+            <StatCard label="Jumlah Hadir" value={summary?.hadir ?? 0} icon="check" tone="emerald" small />
+          </div>
+          <div className="min-w-[150px] flex-1 snap-start">
+            <StatCard label="Terlambat" value={summary?.terlambat ?? 0} icon="clock" tone="amber" small />
+          </div>
+          <div className="min-w-[150px] flex-1 snap-start">
+            <StatCard label="Tidak Terlambat" value={summary?.tidakTerlambat ?? 0} icon="check" tone="teal" small />
+          </div>
+          <div className="min-w-[150px] flex-1 snap-start">
+            <StatCard label="Izin" value={summary?.izin ?? 0} icon="mail" tone="violet" small />
+          </div>
+          <div className="min-w-[150px] flex-1 snap-start">
+            <StatCard label="Tidak Masuk" value={summary?.tidakMasuk ?? 0} icon="close" tone="orange" small />
+          </div>
+          <div className="min-w-[150px] flex-1 snap-start">
+            <StatCard label="Alpha" value={summary?.alpha ?? 0} icon="warning" tone="rose" small />
+          </div>
+          <div className="min-w-[150px] flex-1 snap-start">
+            <StatCard label="Tidak Valid" value={summary?.tidakValid ?? 0} icon="warning" tone="red" small />
+          </div>
+          <div className="min-w-[150px] flex-1 snap-start">
+            <StatCard label="Presensi Manual" value={summary?.manual ?? 0} icon="edit" tone="slate" small />
+          </div>
         </div>
 
         <Card>
