@@ -14,9 +14,6 @@ export async function POST(request: Request) {
     if (!["VERIFIED", "INVALID"].includes(status)) {
       throw new HttpError(400, "Status verifikasi tidak valid.");
     }
-    if (catatan.length < 5) {
-      throw new HttpError(400, "Catatan verifikasi wajib diisi minimal 5 karakter.");
-    }
 
     const db = await getDb();
     const rows = await db.query<{
@@ -33,17 +30,20 @@ export async function POST(request: Request) {
     const presensi = rows[0];
     if (!presensi) throw new HttpError(404, "Data presensi tidak ditemukan.");
 
+    const catatanVal = catatan || null;
+
     await db.query(
       `UPDATE pkl_presensi
        SET verifikasi_status = $1, verified_by_user_id = $2, verified_catatan = $3, updated_at = now()
        WHERE id = $4`,
-      [status, user.id, catatan, presensiId],
+      [status, user.id, catatanVal, presensiId],
     );
 
     const deskripsi =
-      status === "VERIFIED"
-        ? `Presensi ${presensi.nama} (${formatJam(presensi.check_in_at)}) diverifikasi valid. Catatan: ${catatan}`
-        : `Presensi ${presensi.nama} (${formatJam(presensi.check_in_at)}) ditandai TIDAK VALID. Catatan: ${catatan}`;
+      (status === "VERIFIED"
+        ? `Presensi ${presensi.nama} (${formatJam(presensi.check_in_at)}) diverifikasi valid.`
+        : `Presensi ${presensi.nama} (${formatJam(presensi.check_in_at)}) ditandai TIDAK VALID.`) +
+      (catatanVal ? ` Catatan: ${catatanVal}` : "")
 
     await db.query(
       `INSERT INTO pkl_presensi_audit_log
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
         user.id,
         user.nama,
         JSON.stringify({ presensi_id: presensiId, verifikasi_status: presensi.verifikasi_status }),
-        JSON.stringify({ presensi_id: presensiId, verifikasi_status: status, catatan }),
+        JSON.stringify({ presensi_id: presensiId, verifikasi_status: status, catatan: catatanVal }),
         clientIp(request),
       ],
     );

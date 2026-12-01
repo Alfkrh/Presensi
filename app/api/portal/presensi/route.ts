@@ -70,17 +70,25 @@ export async function POST(request: Request) {
         throw new HttpError(400, "Foto presensi masuk wajib diambil dari kamera.");
       }
 
-      const id = uuid();
-      const foto = await saveDataUrl(str(body.foto), "presensi", `${id}-in`);
       const menit = wibMinutes(now);
       const batas = timeToMinutes(hari.jamMasuk);
+      if (menit >= timeToMinutes(hari.jamPulang)) {
+        throw new HttpError(
+          400,
+          `Presensi masuk sudah ditutup pukul ${hari.jamPulang.slice(0, 5)} WIB. Hari ini tercatat Alpha (tidak hadir).`,
+        );
+      }
+
+      const id = uuid();
+      const foto = await saveDataUrl(str(body.foto), "presensi", `${id}-in`);
       const late = menit > batas;
 
       await db.query(
         `INSERT INTO pkl_presensi
           (id, peserta_id, tanggal, check_in_at, check_in_lat, check_in_lng, check_in_jarak,
-           check_in_akurasi, check_in_dalam_radius, check_in_foto_url, is_late, menit_terlambat, source)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'APP')`,
+           check_in_akurasi, check_in_dalam_radius, check_in_foto_url, is_late, menit_terlambat, source,
+           verifikasi_status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'APP','VERIFIED')`,
         [
           id,
           pesertaId,

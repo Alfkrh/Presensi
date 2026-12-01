@@ -318,7 +318,7 @@ function iso(date: string, time: string): string {
           s.kembali ? iso(today, s.kembali) : null,
           s.late ?? false,
           s.menit ?? 0,
-          s.invalid ? "INVALID" : "PENDING",
+          s.invalid ? "INVALID" : "VERIFIED",
           s.invalid ? admin.id : null,
           s.invalid ? "Foto tidak sesuai wajah peserta, wajib konfirmasi ulang." : null,
           s.manual ?? false,
@@ -425,7 +425,7 @@ function iso(date: string, time: string): string {
         }
         const adaPulang = seedVal % 3 !== 0;
         const jamPulang = minutesToTime(960 + (seedVal % 30));
-        const verifikasi = seedVal % 29 === 0 ? "INVALID" : seedVal % 7 === 0 ? "VERIFIED" : "PENDING";
+        const verifikasi = seedVal % 29 === 0 ? "INVALID" : "VERIFIED";
 
         await db.query(
           `INSERT INTO pkl_presensi

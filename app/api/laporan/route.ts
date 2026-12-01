@@ -1,4 +1,5 @@
 import { requirePermission } from "@/lib/auth";
+import { getHariEfektif } from "@/lib/geo";
 import { getDb } from "@/lib/db";
 import { HttpError, ok, withApi } from "@/lib/http";
 import { loadWorkdays, workdaysBetween } from "@/lib/presensi-query";
@@ -7,7 +8,9 @@ import {
   formatTanggal,
   formatTanggalSingkat,
   monthRange,
+  timeToMinutes,
   wibDate,
+  wibMinutes,
 } from "@/lib/time";
 
 function kodeIzin(jenis: string): "S" | "I" | "D" {
@@ -135,6 +138,9 @@ export async function GET(request: Request) {
     }
 
     const today = wibDate();
+    const hariIni = await getHariEfektif(today);
+    const masukDitutup =
+      hariIni.libur || wibMinutes(now) >= timeToMinutes(hariIni.jamPulang);
     const tanggalList = info.dates.map((d) => ({
       tanggal: d,
       label: formatTanggalSingkat(d),
@@ -177,7 +183,17 @@ export async function GET(request: Request) {
         }
       }
       const izinHari = izinDates.size;
-      const alpha = Math.max(0, hariKerja.length - hadir - izinHari);
+      // Hari ini baru dihitung alpha setelah jendela presensi masuk ditutup (jam pulang).
+      const prHariIni = prs.get(today);
+      const belumMasukHariIni =
+        !masukDitutup &&
+        hariKerja.includes(today) &&
+        !prHariIni?.check_in_at &&
+        !izinDates.has(today);
+      const alpha = Math.max(
+        0,
+        hariKerja.length - hadir - izinHari - (belumMasukHariIni ? 1 : 0),
+      );
       const persentase = hariKerja.length ? Math.round((hadir / hariKerja.length) * 100) : 0;
 
       ringkasan.hadir += hadir;
@@ -237,7 +253,7 @@ export async function GET(request: Request) {
             };
             continue;
           }
-          if (d > today) {
+          if (d > today || (d === today && !masukDitutup)) {
             sel[d] = { kode: "", masuk: null, pulang: null, presensiId: null, keterangan: null };
             continue;
           }

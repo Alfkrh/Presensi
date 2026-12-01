@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db";
 import { getHariEfektif } from "@/lib/geo";
 import { HttpError, ok, withApi } from "@/lib/http";
 import { loadWorkdays, workdaysBetween } from "@/lib/presensi-query";
-import { formatTanggal, wibDate } from "@/lib/time";
+import { formatTanggal, timeToMinutes, wibDate, wibMinutes } from "@/lib/time";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -13,6 +13,9 @@ export async function GET(request: Request) {
     const db = await getDb();
     const url = new URL(request.url);
     const today = wibDate();
+    const hariIni = await getHariEfektif(today);
+    const masukDitutup =
+      hariIni.libur || wibMinutes(new Date()) >= timeToMinutes(hariIni.jamPulang);
 
     const mode = url.searchParams.get("mode") === "rentang" ? "rentang" : "tanggal";
     const tanggal = DATE_RE.test(url.searchParams.get("tanggal") ?? "")
@@ -132,14 +135,20 @@ export async function GET(request: Request) {
         }
       }
 
-      const hariKerja = workdaysBetween(
-        info,
-        p.tanggal_mulai > dari ? p.tanggal_mulai : dari,
-        p.tanggal_selesai < sampai ? p.tanggal_selesai : sampai,
-      ).length;
+      const mulaiKerja = p.tanggal_mulai > dari ? p.tanggal_mulai : dari;
+      const selesaiKerja = p.tanggal_selesai < sampai ? p.tanggal_selesai : sampai;
+      const hariKerja = workdaysBetween(info, mulaiKerja, selesaiKerja).length;
 
       const izinHari = izinDates.size;
-      const alpha = Math.max(0, hariKerja - hadir - izinHari);
+      // Hari ini baru dihitung alpha setelah jendela presensi masuk ditutup (jam pulang).
+      const belumMasukHariIni =
+        !masukDitutup &&
+        today >= mulaiKerja &&
+        today <= selesaiKerja &&
+        info.workdays.includes(today) &&
+        !list.some((x) => x.tanggal === today && x.check_in_at) &&
+        !izinDates.has(today);
+      const alpha = Math.max(0, hariKerja - hadir - izinHari - (belumMasukHariIni ? 1 : 0));
 
       return {
         pesertaId: p.id,
@@ -175,7 +184,7 @@ export async function GET(request: Request) {
           case "TIDAK_VALID":
             return r.tidakValid > 0;
           case "BELUM":
-            return r.hadir === 0 && r.izin === 0;
+            return r.hadir === 0 && r.izin === 0 && r.alpha === 0;
           default:
             return true;
         }

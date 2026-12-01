@@ -96,7 +96,7 @@ export async function POST(request: Request) {
         `INSERT INTO pkl_presensi
           (peserta_id, tanggal, check_in_at, check_in_dalam_radius, is_late, menit_terlambat,
            is_manual, manual_alasan, manual_by_user_id, source, verifikasi_status)
-         VALUES ($1,$2,$3,$4,$5,$6,TRUE,$7,$8,'MANUAL','PENDING')
+         VALUES ($1,$2,$3,$4,$5,$6,TRUE,$7,$8,'MANUAL','VERIFIED')
          RETURNING id`,
         [
           pesertaId,

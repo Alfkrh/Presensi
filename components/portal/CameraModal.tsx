@@ -152,14 +152,14 @@ export function CameraModal({
         <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-slate-900">
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt="Pratinjau foto presensi" className="h-full w-full object-cover" />
+            <img src={photo} alt="Pratinjau foto presensi" className="h-full w-full object-contain" />
           ) : (
             <video
               ref={videoRef}
               playsInline
               autoPlay
               muted
-              className={cn("h-full w-full object-cover", facing === "user" && "-scale-x-100")}
+              className={cn("h-full w-full object-contain", facing === "user" && "-scale-x-100")}
             />
           )}
           {!photo && !ready && !error ? (

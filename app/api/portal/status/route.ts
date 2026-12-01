@@ -76,7 +76,7 @@ export async function GET(request: Request) {
     const menitSekarang = wibMinutes(now);
     const sudahJamPulang = menitSekarang >= jamPulangMenit;
 
-    const canMasuk = !hari.libur && !checkedIn && !izin;
+    const canMasuk = !hari.libur && !checkedIn && !izin && !sudahJamPulang;
     const canIzinKeluar = !hari.libur && checkedIn && !p?.leave_out_at;
     const canKembali = !hari.libur && leaveActive;
     const canPulang = !hari.libur && checkedIn && !p?.check_out_at && !leaveActive && sudahJamPulang;
@@ -88,11 +88,14 @@ export async function GET(request: Request) {
       alasanTidakBisa = `Izin disetujui hari ini: ${labelJenisIzin(izin.jenis)}.`;
     } else if (checkedIn && !p?.check_out_at && !sudahJamPulang) {
       alasanTidakBisa = `Presensi pulang dibuka mulai ${hari.jamPulang.slice(0, 5)} WIB.`;
+    } else if (!checkedIn && !izin && sudahJamPulang) {
+      alasanTidakBisa = `Presensi masuk ditutup pukul ${hari.jamPulang.slice(0, 5)} WIB — Anda tercatat Alpha (tidak hadir) hari ini.`;
     }
 
     let badge = "Belum Presensi Masuk";
     if (hari.libur) badge = hari.namaLibur ?? "Hari Libur / Nonaktif";
     else if (izin && !checkedIn) badge = `Izin: ${labelJenisIzin(izin.jenis)}`;
+    else if (!checkedIn && sudahJamPulang) badge = "Tidak Hadir (Alpha)";
     else if (p?.check_out_at) badge = "Presensi Hari Ini Selesai";
     else if (leaveActive) badge = "Sedang Izin Keluar";
     else if (checkedIn) badge = "Sudah Presensi Masuk";

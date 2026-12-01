@@ -13,7 +13,6 @@ import {
   PageHeader,
   Select,
   Spinner,
-  StatCard,
   Tabs,
   TextInput,
   cn,
@@ -164,20 +163,6 @@ export default function JurnalHarianPage() {
         Halaman ini tidak mengubah data presensi. Status <strong>Belum Mengisi</strong> dihitung dari
         hari kerja yang sudah memiliki Presensi Masuk tetapi belum memiliki jurnal.
       </Alert>
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <StatCard label="Hari Kerja" value={data?.ringkasan.hariKerja ?? 0} icon="calendar" tone="slate" />
-        <StatCard label="Hari Presensi" value={data?.ringkasan.hariPresensi ?? 0} icon="check" tone="teal" />
-        <StatCard label="Hari Isi Jurnal" value={data?.ringkasan.hariIsiJurnal ?? 0} icon="book" tone="emerald" />
-        <StatCard label="Total Kegiatan" value={data?.ringkasan.totalKegiatan ?? 0} icon="chart" tone="blue" />
-        <StatCard
-          label="Hari Belum Isi Jurnal"
-          value={data?.ringkasan.hariBelumIsiJurnal ?? 0}
-          icon="warning"
-          tone="amber"
-          small
-        />
-      </div>
 
       <Card>
         <Tabs

@@ -262,11 +262,13 @@ export default function PortalPresensiPage() {
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <Badge
                   tone={
-                    status?.badge === "Belum Presensi Masuk"
-                      ? "amber"
-                      : status?.hari.libur
-                        ? "slate"
-                        : "green"
+                    status?.badge === "Tidak Hadir (Alpha)"
+                      ? "red"
+                      : status?.badge === "Belum Presensi Masuk"
+                        ? "amber"
+                        : status?.hari.libur
+                          ? "slate"
+                          : "green"
                   }
                 >
                   {status?.badge ?? "Memuat…"}

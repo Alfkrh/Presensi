@@ -205,7 +205,15 @@ export function PresensiDetailModal({
             </Button>
           ) : null}
           {p && canVerify ? (
-            <>
+            p.verifikasiStatus === "INVALID" ? (
+              <Button
+                variant="secondary"
+                disabled={saving}
+                onClick={() => verifikasi("VERIFIED")}
+              >
+                Tandai Valid
+              </Button>
+            ) : (
               <Button
                 variant="secondary"
                 disabled={saving}
@@ -214,10 +222,7 @@ export function PresensiDetailModal({
               >
                 Tandai Tidak Valid
               </Button>
-              <Button icon="check" disabled={saving} onClick={() => verifikasi("VERIFIED")}>
-                Verifikasi Presensi
-              </Button>
-            </>
+            )
           ) : null}
         </>
       }
@@ -301,7 +306,7 @@ export function PresensiDetailModal({
                       <img
                         src={box.foto}
                         alt={box.label}
-                        className="h-44 w-full rounded-lg object-cover ring-1 ring-slate-200"
+                        className="h-64 w-full rounded-lg bg-slate-900 object-contain ring-1 ring-slate-200"
                       />
                     ) : (
                       <div className="flex h-44 flex-col items-center justify-center rounded-lg bg-slate-50 text-center text-[11px] text-slate-500 ring-1 ring-slate-200">
@@ -420,11 +425,7 @@ export function PresensiDetailModal({
 
               {canVerify ? (
                 <div className="rounded-xl border border-slate-200 p-3">
-                  <Field
-                    label="Catatan verifikasi"
-                    required
-                    hint="Wajib diisi sebelum menandai Valid atau Tidak Valid."
-                  >
+                  <Field label="Catatan verifikasi (opsional)" hint="Boleh dikosongkan.">
                     <TextArea
                       value={catatan}
                       onChange={(e) => setCatatan(e.target.value)}
