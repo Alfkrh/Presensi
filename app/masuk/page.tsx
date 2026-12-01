@@ -87,10 +87,7 @@ function LoginForm() {
 
       <section className="flex flex-col justify-center px-5 py-10 sm:px-10">
         <div className="mx-auto w-full max-w-md">
-          <div className="mb-6 flex items-center justify-between">
-            <Link href="/" className="text-xs font-semibold text-slate-500 hover:text-emerald-700">
-              ← Beranda
-            </Link>
+          <div className="mb-6 flex items-center justify-end">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Server {clock.jamWib} WIB

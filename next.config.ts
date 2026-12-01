@@ -12,6 +12,12 @@ const nextConfig: NextConfig = {
       validationLevel: "manual-warning",
     },
   },
+  async redirects() {
+    return [
+      // Web utama langsung mengarah ke login dashboard admin.
+      { source: "/", destination: "/masuk", permanent: false },
+    ];
+  },
   cacheComponents: true,
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   partialPrefetching: true,

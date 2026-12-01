@@ -61,10 +61,7 @@ export default function MasukPesertaPage() {
     <main className="min-h-screen bg-slate-100">
       <div className="mx-auto flex min-h-screen w-full max-w-[430px] flex-col bg-slate-50">
         <header className="rounded-b-3xl bg-gradient-to-b from-emerald-700 to-emerald-600 px-5 pb-12 pt-6 text-white shadow-sm">
-          <div className="flex items-center justify-between">
-            <Link href="/" className="text-[11px] font-semibold text-emerald-100 hover:text-white">
-              ← Beranda
-            </Link>
+          <div className="flex items-center justify-end">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
               Server {clock.jamWib} WIB
