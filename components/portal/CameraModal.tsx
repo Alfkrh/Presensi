@@ -90,7 +90,7 @@ export function CameraModal({
   const ambil = () => {
     if (!videoRef.current) return;
     try {
-      setPhoto(captureFrame(videoRef.current));
+      setPhoto(captureFrame(videoRef.current, 960, 0.72, facing === "user"));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal mengambil foto.");
     }
@@ -159,7 +159,7 @@ export function CameraModal({
               playsInline
               autoPlay
               muted
-              className="h-full w-full object-cover"
+              className={cn("h-full w-full object-cover", facing === "user" && "-scale-x-100")}
             />
           )}
           {!photo && !ready && !error ? (

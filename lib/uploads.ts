@@ -1,15 +1,13 @@
-import { promises as fs } from "node:fs";
-import path from "node:path";
+import { getDb } from "./db";
 import { HttpError } from "./http";
-import { UPLOAD_ROOT } from "./files";
 
-const ALLOWED: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/jpg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "application/pdf": "pdf",
-};
+  const ALLOWED: Record<string, { ext: string; mime: string }> = {
+    "image/jpeg": { ext: "jpg", mime: "image/jpeg" },
+    "image/jpg": { ext: "jpg", mime: "image/jpeg" },
+    "image/png": { ext: "png", mime: "image/png" },
+    "image/webp": { ext: "webp", mime: "image/webp" },
+    "application/pdf": { ext: "pdf", mime: "application/pdf" },
+  };
 
 export async function saveDataUrl(
   dataUrl: string | undefined,
@@ -19,16 +17,24 @@ export async function saveDataUrl(
   if (!dataUrl) return null;
   const match = /^data:([\w/+.-]+);base64,(.+)$/i.exec(dataUrl.trim());
   if (!match) throw new HttpError(400, "Format berkas tidak valid.");
-  const [, mime, base64] = match;
-  const ext = ALLOWED[mime.toLowerCase()];
-  if (!ext) throw new HttpError(400, "Hanya berkas JPG, PNG, WEBP, atau PDF yang diizinkan.");
+  const [, rawMime, base64] = match;
+  const spec = ALLOWED[rawMime.toLowerCase()];
+  if (!spec) throw new HttpError(400, "Hanya berkas JPG, PNG, WEBP, atau PDF yang diizinkan.");
   const buffer = Buffer.from(base64, "base64");
   if (buffer.length > 6 * 1024 * 1024) {
     throw new HttpError(413, "Ukuran berkas melebihi 6 MB.");
   }
-  const dir = path.join(UPLOAD_ROOT, folder);
-  await fs.mkdir(dir, { recursive: true });
-  const filename = `${name}.${ext}`;
-  await fs.writeFile(path.join(dir, filename), buffer);
-  return `${folder}/${filename}`;
+
+  const relPath = `${folder}/${name}.${spec.ext}`;
+  const db = await getDb();
+  await db.query(
+    `INSERT INTO pkl_uploaded_files (path, content_type, data_base64, created_at)
+     VALUES ($1, $2, $3, now())
+     ON CONFLICT (path) DO UPDATE
+       SET content_type = EXCLUDED.content_type,
+           data_base64 = EXCLUDED.data_base64,
+           created_at = now()`,
+    [relPath, spec.mime, buffer.toString("base64")],
+  );
+  return relPath;
 }

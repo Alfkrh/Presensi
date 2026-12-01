@@ -1,7 +1,16 @@
 "use client";
 
-/** Ambil frame video, perkecil, dan kompres menjadi JPEG data URL. */
-export function captureFrame(video: HTMLVideoElement, maxSize = 960, quality = 0.72): string {
+/**
+ * Ambil frame video, perkecil, dan kompres menjadi JPEG data URL.
+ * `mirror` membalik hasil secara horizontal — dipakai untuk kamera depan, yang
+ * stream-nya datang dalam kondisi tercermin pada sebagian perangkat.
+ */
+export function captureFrame(
+  video: HTMLVideoElement,
+  maxSize = 960,
+  quality = 0.72,
+  mirror = false,
+): string {
   const width = video.videoWidth || 720;
   const height = video.videoHeight || 960;
   const scale = Math.min(1, maxSize / Math.max(width, height));
@@ -10,6 +19,10 @@ export function captureFrame(video: HTMLVideoElement, maxSize = 960, quality = 0
   canvas.height = Math.round(height * scale);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Kamera tidak dapat diproses pada peramban ini.");
+  if (mirror) {
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+  }
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL("image/jpeg", quality);
 }
