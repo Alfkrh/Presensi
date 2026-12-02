@@ -74,7 +74,9 @@ const STATUS_TONE: Record<string, "amber" | "green" | "red" | "slate"> = {
 export default function KeterlambatanPage() {
   const { toast, showToast } = useToast();
   const today = useClientToday();
-  const [tanggal, setTanggal] = useState("");
+  const [tanggalInput, setTanggalInput] = useState<string | null>(null);
+  // Sebelum pengguna memilih sendiri, filter tanggal mengikuti hari ini (WIB).
+  const tanggal = tanggalInput ?? today ?? "";
   const [bulan, setBulan] = useState("");
   const [tahun, setTahun] = useState("");
 
@@ -191,13 +193,26 @@ export default function KeterlambatanPage() {
               type="date"
               value={tanggal}
               onChange={(e) => {
-                setTanggal(e.target.value);
+                const value = e.target.value;
+                setTanggalInput(value);
+                if (value) {
+                  const d = new Date(`${value}T12:00:00Z`);
+                  setBulan(String(d.getUTCMonth() + 1));
+                  setTahun(String(d.getUTCFullYear()));
+                }
                 setPage(1);
               }}
             />
           </Field>
           <Field label="Bulan">
-            <Select value={bulan || "1"} onChange={(e) => setBulan(e.target.value)}>
+            <Select
+              value={bulan || "1"}
+              onChange={(e) => {
+                setBulan(e.target.value);
+                setTanggalInput("");
+                setPage(1);
+              }}
+            >
               {BULAN.map((b, i) => (
                 <option key={b} value={i + 1}>
                   {b}
@@ -206,7 +221,14 @@ export default function KeterlambatanPage() {
             </Select>
           </Field>
           <Field label="Tahun">
-            <Select value={tahun || "2026"} onChange={(e) => setTahun(e.target.value)}>
+            <Select
+              value={tahun || "2026"}
+              onChange={(e) => {
+                setTahun(e.target.value);
+                setTanggalInput("");
+                setPage(1);
+              }}
+            >
               {[2024, 2025, 2026, 2027, 2028].map((y) => (
                 <option key={y} value={y}>
                   {y}

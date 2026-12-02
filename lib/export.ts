@@ -36,26 +36,17 @@ export async function downloadXlsx(
   columns: ExportColumn[],
   rows: Row[],
 ) {
-  const XLSX = await import("xlsx");
-  const data = rows.map((row) => {
-    const obj: Record<string, string | number> = {};
-    for (const col of columns) {
+  const { default: writeXlsxFile } = await import("write-excel-file/browser");
+  const header = columns.map((c) => ({ value: c.label, fontWeight: "bold" as const }));
+  const data = rows.map((row) =>
+    columns.map((col) => {
       const v = row[col.key];
-      obj[col.label] = v === null || v === undefined ? "" : v;
-    }
-    return obj;
-  });
-  const sheet = XLSX.utils.json_to_sheet(data, {
-    header: columns.map((c) => c.label),
-  });
-  sheet["!cols"] = columns.map((c) => ({ wch: Math.max(12, Math.min(34, c.label.length + 6)) }));
-  const book = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(book, sheet, sheetName.slice(0, 31));
-  const buffer = XLSX.write(book, { bookType: "xlsx", type: "array" });
-  triggerDownload(
-    new Blob([buffer], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      return v === null || v === undefined ? "" : v;
     }),
-    filename,
   );
+  const blob = await writeXlsxFile([header, ...data], {
+    sheet: sheetName.slice(0, 31),
+    columns: columns.map((c) => ({ width: Math.max(12, Math.min(34, c.label.length + 6)) })),
+  }).toBlob();
+  triggerDownload(blob, filename);
 }
