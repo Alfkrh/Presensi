@@ -1,14 +1,28 @@
-// Isi data dummy presensi + izin untuk laporan presensi sampai September 2026.
-// Jalankan saat server dev MATI (PGlite mengunci folder .data/pglite):
+// Isi data dummy presensi + izin untuk laporan presensi sampai hari ini.
+// Database lokal (PGlite) — jalankan saat server dev MATI (folder .data/pglite terkunci):
 //   node db/dummy-presensi.mjs
+// Database lain (mis. PostgreSQL produksi) — cukup isi DATABASE_URL:
+//   DATABASE_URL="postgres://user:pass@host:5432/db" node db/dummy-presensi.mjs
+// Rentang bisa diatur lewat env, contoh: MULAI=2026-10-01 SAMPAI=2026-12-02 node db/dummy-presensi.mjs
 // Aman dijalankan ulang: baris presensi yang sudah ada dilewati (ON CONFLICT).
-import { PGlite } from "@electric-sql/pglite";
+const MULAI = process.env.MULAI ?? "2026-01-05"; // Senin pertama Januari 2026
+const SAMPAI =
+  process.env.SAMPAI ?? new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10); // hari ini (WIB)
 
-const MULAI = "2026-01-05"; // Senin pertama Januari 2026
-const SAMPAI = "2026-09-30";
-
-const db = new PGlite(".data/pglite");
-await db.waitReady;
+let db;
+let tutupDb;
+if (process.env.DATABASE_URL) {
+  const { Pool } = await import("pg");
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  db = { query: (sql, params = []) => pool.query(sql, params) };
+  tutupDb = () => pool.end();
+} else {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const client = new PGlite(".data/pglite");
+  await client.waitReady;
+  db = { query: (sql, params = []) => client.query(sql, params) };
+  tutupDb = () => client.close();
+}
 
 const q = async (sql, params = []) => (await db.query(sql, params)).rows;
 
@@ -45,6 +59,28 @@ const JENIS_IZIN = [
   ["PRIBADI", "Mengurus keperluan pribadi yang tidak bisa ditinggalkan."],
 ];
 
+const URAIAN_JURNAL = [
+  "Menyusun rekapitulasi data indikator pembangunan daerah triwulan berjalan.",
+  "Mendampingi rapat koordinasi bidang dan mencatat notulen hasil rapat.",
+  "Menginput data peserta rapat ke dalam sistem informasi Bapperida.",
+  "Membantu penyusunan draf laporan evaluasi kinerja perangkat daerah.",
+  "Melakukan penataan arsip dokumen perencanaan tahun sebelumnya.",
+  "Membuat desain infografis untuk publikasi program prioritas daerah.",
+  "Memverifikasi data usulan musyawarah perencanaan pembangunan.",
+  "Menyusun matriks tindak lanjut hasil monitoring kegiatan lapangan.",
+];
+
+const OUTPUT_JURNAL = [
+  "Dokumen rekap Excel terisi 100%",
+  "Notulen rapat dan daftar hadir",
+  "Data terinput ke sistem",
+  "Draf laporan BAB II",
+  "Arsip tertata per bidang",
+  "Infografis siap publikasi",
+  "Matriks verifikasi data",
+  "Matriks tindak lanjut",
+];
+
 const jadwal = await q("SELECT hari, mode_kerja FROM pkl_presensi_jadwal");
 const hariAktif = new Set(jadwal.filter((r) => r.mode_kerja !== "NONAKTIF").map((r) => r.hari));
 const libur = new Set(
@@ -54,8 +90,23 @@ const libur = new Set(
 );
 const hariKerja = (date) => hariAktif.has(dayOfWeek(date)) && !libur.has(date);
 
-// Periode peserta diperpanjang agar laporan Januari–September punya hari kerja.
-await q("UPDATE pkl_peserta SET tanggal_mulai = $1::date WHERE tanggal_mulai > $1::date", [MULAI]);
+// Periode peserta bisa diperpanjang agar laporan bulan-bulan awal punya hari kerja.
+// Di database produksi ini mengubah tanggal mulai peserta, jadi harus diminta eksplisit:
+//   UBAH_MULAI=1 node db/dummy-presensi.mjs
+if (process.env.UBAH_MULAI === "1") {
+  await q("UPDATE pkl_peserta SET tanggal_mulai = $1::date WHERE tanggal_mulai > $1::date", [MULAI]);
+} else {
+  const belum = await q(
+    "SELECT count(*)::int AS total FROM pkl_peserta WHERE tanggal_mulai > $1::date",
+    [MULAI],
+  );
+  if (belum[0].total > 0) {
+    console.log(
+      `${belum[0].total} peserta punya tanggal mulai setelah ${MULAI}; bulan sebelum tanggal itu akan kosong. ` +
+        "Jalankan dengan UBAH_MULAI=1 kalau tanggal mulainya memang ingin disamakan.",
+    );
+  }
+}
 
 const peserta = await q(
   `SELECT id, nama, nomor_id, status, to_char(tanggal_mulai, 'YYYY-MM-DD') AS mulai,
@@ -171,6 +222,54 @@ for (let i = 0; i < peserta.length; i++) {
   }
 }
 
+// Jurnal harian: satu hari kerja berpresensi bisa punya 1–2 entri jurnal.
+const pembimbing = await q(
+  "SELECT id, nama FROM app_users WHERE role = 'pembimbing' ORDER BY username LIMIT 1",
+);
+const pembimbingId = pembimbing[0]?.id ?? null;
+const pembimbingNama = pembimbing[0]?.nama ?? null;
+
+const adaJurnal = new Set(
+  (await q("SELECT peserta_id, to_char(tanggal, 'YYYY-MM-DD') AS t FROM pkl_presensi_jurnal")).map(
+    (r) => `${r.peserta_id}|${r.t}`,
+  ),
+);
+const tanggalPresensi = await q(
+  `SELECT peserta_id, to_char(tanggal, 'YYYY-MM-DD') AS t
+   FROM pkl_presensi WHERE tanggal BETWEEN $1 AND $2 ORDER BY tanggal`,
+  [MULAI, SAMPAI],
+);
+
+let dibuatJurnal = 0;
+for (const row of tanggalPresensi) {
+  const kunci = `${row.peserta_id}|${row.t}`;
+  if (adaJurnal.has(kunci)) continue;
+  const idNum = [...row.peserta_id].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const val = pseudo(idNum, tglAngka(row.t));
+  const jumlah = 1 + (val % 2); // 1–2 kegiatan per hari kerja
+  for (let k = 0; k < jumlah; k++) {
+    const beriFeedback = val % 4 === 0 && pembimbingId;
+    await q(
+      `INSERT INTO pkl_presensi_jurnal
+        (peserta_id, tanggal, jam_mulai, jam_selesai, uraian, output, feedback, feedback_by_user_id, feedback_by_name)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [
+        row.peserta_id,
+        row.t,
+        k === 0 ? "08:00" : "13:00",
+        k === 0 ? "12:00" : "15:30",
+        URAIAN_JURNAL[(val + k) % URAIAN_JURNAL.length],
+        OUTPUT_JURNAL[(val + k) % OUTPUT_JURNAL.length],
+        beriFeedback ? "Catatan sudah baik, lengkapi dokumentasi foto kegiatan." : null,
+        beriFeedback ? pembimbingId : null,
+        beriFeedback ? pembimbingNama : null,
+      ],
+    );
+    dibuatJurnal++;
+  }
+  adaJurnal.add(kunci);
+}
+
 const perBulan = await q(
   `SELECT to_char(tanggal, 'YYYY-MM') AS bulan, count(*)::int AS presensi
    FROM pkl_presensi WHERE tanggal BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 1`,
@@ -182,8 +281,15 @@ const izinPerBulan = await q(
    GROUP BY 1 ORDER BY 1`,
   [MULAI, SAMPAI],
 );
+const jurnalPerBulan = await q(
+  `SELECT to_char(tanggal, 'YYYY-MM') AS bulan, count(*)::int AS jurnal
+   FROM pkl_presensi_jurnal WHERE tanggal BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 1`,
+  [MULAI, SAMPAI],
+);
 
-console.log(`Presensi baru: ${dibuatPresensi} · Izin baru: ${dibuatIzin}`);
+console.log(`Rentang: ${MULAI} — ${SAMPAI}`);
+console.log(`Presensi baru: ${dibuatPresensi} · Izin baru: ${dibuatIzin} · Jurnal baru: ${dibuatJurnal}`);
 console.table(perBulan);
 console.table(izinPerBulan);
-await db.close();
+console.table(jurnalPerBulan);
+await tutupDb();
