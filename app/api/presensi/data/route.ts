@@ -137,18 +137,18 @@ export async function GET(request: Request) {
 
       const mulaiKerja = p.tanggal_mulai > dari ? p.tanggal_mulai : dari;
       const selesaiKerja = p.tanggal_selesai < sampai ? p.tanggal_selesai : sampai;
-      const hariKerja = workdaysBetween(info, mulaiKerja, selesaiKerja).length;
+      const hariKerjaList = workdaysBetween(info, mulaiKerja, selesaiKerja);
+      const hariKerja = hariKerjaList.length;
 
       const izinHari = izinDates.size;
-      // Hari ini baru dihitung alpha setelah jendela presensi masuk ditutup (jam pulang).
-      const belumMasukHariIni =
-        !masukDitutup &&
-        today >= mulaiKerja &&
-        today <= selesaiKerja &&
-        info.workdays.includes(today) &&
-        !list.some((x) => x.tanggal === today && x.check_in_at) &&
-        !izinDates.has(today);
-      const alpha = Math.max(0, hariKerja - hadir - izinHari - (belumMasukHariIni ? 1 : 0));
+      const presensiSet = new Set(list.filter((x) => x.check_in_at).map((x) => x.tanggal));
+      // Tanggal mendatang dan hari ini sebelum jam pulang belum dihitung alpha.
+      const alpha = hariKerjaList.filter(
+        (d) =>
+          (d < today || (d === today && masukDitutup)) &&
+          !presensiSet.has(d) &&
+          !izinDates.has(d),
+      ).length;
 
       return {
         pesertaId: p.id,

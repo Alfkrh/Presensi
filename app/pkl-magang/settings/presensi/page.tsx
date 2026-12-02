@@ -26,7 +26,7 @@ import { apiGet, apiSend, useToast } from "@/lib/client";
 import { getCurrentPosition, geoErrorMessage } from "@/lib/geolocation";
 import { JENIS_IZIN } from "@/lib/permissions";
 import { hasPermission, useSession } from "@/lib/session";
-import { formatTanggal, wibDate } from "@/lib/time";
+import { BULAN, formatTanggal, wibDate } from "@/lib/time";
 
 type Jadwal = {
   id: string;
@@ -102,6 +102,10 @@ export default function PengaturanPresensiPage() {
   >(null);
   const [ujiError, setUjiError] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
+  const [dummyOpen, setDummyOpen] = useState(false);
+  const [dummyBusy, setDummyBusy] = useState(false);
+  const [dummyProgress, setDummyProgress] = useState("");
+  const [dummyHasil, setDummyHasil] = useState<string | null>(null);
 
   const canManage = hasPermission(user, "pkl.presensi.settings_manage");
 
@@ -236,6 +240,43 @@ export default function PengaturanPresensiPage() {
       setUjiResult(res);
     } catch (err) {
       setUjiError(err instanceof Error ? err.message : "Gagal menguji geofence.");
+    }
+  };
+
+  const isiDataDummy = async () => {
+    setDummyOpen(false);
+    setDummyBusy(true);
+    setDummyProgress("");
+    setDummyHasil(null);
+    setError(null);
+    const today = wibDate();
+    const tahun = Number(today.slice(0, 4));
+    const bulanTerakhir = Number(today.slice(5, 7));
+    let presensi = 0;
+    let izin = 0;
+    let jurnal = 0;
+    try {
+      for (let bulan = 1; bulan <= bulanTerakhir; bulan++) {
+        setDummyProgress(`Mengisi ${BULAN[bulan - 1]} ${tahun}…`);
+        const res = await apiSend<{ presensi: number; izin: number; jurnal: number }>(
+          "/api/settings/dummy",
+          "POST",
+          { bulan, tahun },
+        );
+        presensi += res.presensi;
+        izin += res.izin;
+        jurnal += res.jurnal;
+      }
+      setDummyProgress("");
+      setDummyHasil(
+        `Selesai: ${presensi} presensi, ${izin} izin, dan ${jurnal} jurnal contoh dibuat untuk ${BULAN[0]}–${BULAN[bulanTerakhir - 1]} ${tahun}.`,
+      );
+      showToast("Data contoh selesai dibuat.");
+    } catch (err) {
+      setDummyProgress("");
+      setError(err instanceof Error ? err.message : "Gagal membuat data contoh.");
+    } finally {
+      setDummyBusy(false);
     }
   };
 
@@ -446,6 +487,43 @@ export default function PengaturanPresensiPage() {
                 <Button variant="secondary" size="sm" className="mt-2" icon="plus" onClick={() => setManualOpen(true)}>
                   Buka Input Presensi Manual
                 </Button>
+              </div>
+            </div>
+          </Card>
+
+          <Card>
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+                <Icon name="download" size={18} />
+              </span>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-semibold text-slate-900">Data Contoh (Dummy)</p>
+                  <Badge tone="indigo">Akses Admin</Badge>
+                </div>
+                <p className="mt-0.5 max-w-2xl text-xs text-slate-500">
+                  Membuat presensi, izin, keterlambatan, dan jurnal harian contoh untuk semua peserta
+                  dari Januari sampai bulan berjalan. Tanggal mulai/selesai peserta yang lebih pendek
+                  dari periode ikut disesuaikan. Data yang sudah ada tidak ditimpa.
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-2"
+                  icon="download"
+                  disabled={!canManage || dummyBusy}
+                  onClick={() => setDummyOpen(true)}
+                >
+                  {dummyBusy ? "Mengisi data contoh…" : "Isi Data Dummy"}
+                </Button>
+                {dummyProgress ? (
+                  <p className="mt-2 text-[11px] font-medium text-emerald-700">{dummyProgress}</p>
+                ) : null}
+                {dummyHasil ? (
+                  <div className="mt-2">
+                    <Alert tone="success">{dummyHasil}</Alert>
+                  </div>
+                ) : null}
               </div>
             </div>
           </Card>
@@ -853,6 +931,28 @@ export default function PengaturanPresensiPage() {
         <p className="text-xs text-slate-600">
           Anda memiliki perubahan yang belum disimpan. Simpan terlebih dahulu agar konfigurasi tidak
           hilang.
+        </p>
+      </Modal>
+
+      <Modal
+        open={dummyOpen}
+        onClose={() => setDummyOpen(false)}
+        title="Isi data contoh (dummy)"
+        subtitle="Presensi, izin, keterlambatan, dan jurnal contoh untuk semua peserta."
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDummyOpen(false)}>
+              Batal
+            </Button>
+            <Button onClick={isiDataDummy}>Ya, isi data contoh</Button>
+          </>
+        }
+      >
+        <p className="text-xs text-slate-600">
+          Periode: {BULAN[0]}–{BULAN[Number(wibDate().slice(5, 7)) - 1]} {wibDate().slice(0, 4)}.
+          Data yang sudah ada tidak ditimpa. Proses bisa memakan waktu beberapa menit dan sebaiknya
+          jangan menutup halaman sampai selesai.
         </p>
       </Modal>
 

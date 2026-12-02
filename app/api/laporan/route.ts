@@ -187,17 +187,13 @@ export async function GET(request: Request) {
       const izinHari = [...izinDates].filter(
         (d) => !prs.get(d)?.check_in_at,
       ).length;
-      // Hari ini baru dihitung alpha setelah jendela presensi masuk ditutup (jam pulang).
-      const prHariIni = prs.get(today);
-      const belumMasukHariIni =
-        !masukDitutup &&
-        hariKerja.includes(today) &&
-        !prHariIni?.check_in_at &&
-        !izinDates.has(today);
-      const alpha = Math.max(
-        0,
-        hariKerja.length - hadir - izinHari - (belumMasukHariIni ? 1 : 0),
+      // Hari ini dan tanggal mendatang belum dihitung alpha sebelum jam pulang.
+      const hariKerjaBerjalan = hariKerja.filter(
+        (d) => d < today || (d === today && masukDitutup),
       );
+      const alpha = hariKerjaBerjalan.filter(
+        (d) => !prs.get(d)?.check_in_at && !izinDates.has(d),
+      ).length;
       const persentase = hariKerja.length ? Math.round((hadir / hariKerja.length) * 100) : 0;
 
       ringkasan.hadir += hadir;
