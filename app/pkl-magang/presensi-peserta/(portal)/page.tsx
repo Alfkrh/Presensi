@@ -357,13 +357,18 @@ export default function PortalPresensiPage() {
             ) : null}
 
             {status?.aksi.izinKeluar || status?.aksi.kembali ? (
-              <div className="grid grid-cols-2 gap-2">
+              <div
+                className={cn(
+                  "grid gap-2",
+                  status?.aksi.izinKeluar && status?.aksi.kembali ? "grid-cols-2" : "grid-cols-1",
+                )}
+              >
                 {status.aksi.izinKeluar ? (
                   <button
                     type="button"
                     onClick={() => aksiGps("IZIN_KELUAR")}
                     disabled={busy !== null}
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-white active:bg-amber-600 disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-white active:bg-amber-600 disabled:opacity-60"
                   >
                     <Icon name="external" size={15} />
                     {busy === "IZIN_KELUAR" ? "Memproses…" : "Izin Keluar"}
@@ -374,7 +379,7 @@ export default function PortalPresensiPage() {
                     type="button"
                     onClick={() => aksiGps("KEMBALI")}
                     disabled={busy !== null}
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-sky-600 py-2.5 text-xs font-bold text-white active:bg-sky-700 disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-sky-600 py-2.5 text-xs font-bold text-white active:bg-sky-700 disabled:opacity-60"
                   >
                     <Icon name="home" size={15} />
                     {busy === "KEMBALI" ? "Memproses…" : "Kembali ke Kantor"}
