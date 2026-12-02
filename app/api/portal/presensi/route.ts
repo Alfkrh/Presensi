@@ -2,6 +2,7 @@ import { requirePeserta, requireRole } from "@/lib/auth";
 import { getDb, uuid } from "@/lib/db";
 import { getHariEfektif, getLokasiAktif, hitungJarak } from "@/lib/geo";
 import { HttpError, num, ok, str, withApi } from "@/lib/http";
+import { izinMenutupMasuk, rentangIzinHari } from "@/lib/izin";
 import { saveDataUrl } from "@/lib/uploads";
 import { timeToMinutes, wibDate, wibMinutes } from "@/lib/time";
 
@@ -58,13 +59,27 @@ export async function POST(request: Request) {
 
     if (aksi === "MASUK") {
       if (existing?.check_in_at) throw new HttpError(409, "Presensi masuk hari ini sudah tercatat.");
-      const izinRows = await db.query<{ id: string }>(
-        `SELECT id FROM pkl_presensi_izin WHERE peserta_id = $1 AND status = 'DISETUJUI'
-         AND tanggal <= $2 AND tanggal_selesai >= $2 LIMIT 1`,
+      const izinRows = await db.query<{
+        id: string;
+        tanggal: string;
+        tanggal_selesai: string;
+        waktu_mulai: string | null;
+        waktu_selesai: string | null;
+      }>(
+        `SELECT id, to_char(tanggal, 'YYYY-MM-DD') AS tanggal,
+                to_char(tanggal_selesai, 'YYYY-MM-DD') AS tanggal_selesai,
+                waktu_mulai::text AS waktu_mulai, waktu_selesai::text AS waktu_selesai
+         FROM pkl_presensi_izin
+         WHERE peserta_id = $1 AND status = 'DISETUJUI'
+           AND tanggal <= $2 AND tanggal_selesai >= $2`,
         [pesertaId, today],
       );
-      if (izinRows.length) {
-        throw new HttpError(409, "Anda memiliki izin disetujui pada hari ini.");
+      // Izin setengah hari (mis. mulai 12:00) tidak menghalangi presensi masuk pagi.
+      const izinMemblokirMasuk = izinRows.some((i) =>
+        izinMenutupMasuk(rentangIzinHari(i, today), hari.jamMasuk, hari.toleransi),
+      );
+      if (izinMemblokirMasuk) {
+        throw new HttpError(409, "Anda memiliki izin disetujui pada jam presensi masuk hari ini.");
       }
       if (!str(body.foto).startsWith("data:image/")) {
         throw new HttpError(400, "Foto presensi masuk wajib diambil dari kamera.");

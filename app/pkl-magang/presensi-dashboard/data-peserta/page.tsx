@@ -479,6 +479,10 @@ function PesertaDialog({
   const simpan = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!surat && !edit?.suratUrl) {
+      setError("Surat PKL/Magang wajib diunggah (JPG/PNG/PDF maksimal 6 MB).");
+      return;
+    }
     setMenyimpan(true);
     const payload = {
       id: edit?.id,
@@ -658,7 +662,9 @@ function PesertaDialog({
             </div>
           </div>
           <div className="rounded-xl border border-slate-200 p-3">
-            <p className="text-xs font-semibold text-slate-700">Surat PKL/Magang</p>
+            <p className="text-xs font-semibold text-slate-700">
+              Surat PKL/Magang <span className="text-rose-500">*</span>
+            </p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <label className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
                 {surat || suratLama ? "Ganti surat" : "Unggah surat"}
@@ -679,7 +685,9 @@ function PesertaDialog({
                   Lihat surat
                 </a>
               ) : (
-                <span className="text-[11px] text-slate-500">JPG/PNG/PDF maksimal 6 MB</span>
+                <span className="text-[11px] text-slate-500">
+                  Wajib diunggah · JPG/PNG/PDF maksimal 6 MB
+                </span>
               )}
             </div>
           </div>

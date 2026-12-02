@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { uploadFileUrl } from "@/lib/files";
 import { getHariEfektif, getLokasiAktif } from "@/lib/geo";
 import { ok, withApi } from "@/lib/http";
+import { izinMenutupMasuk, izinSampaiPulang, rentangIzinHari } from "@/lib/izin";
 import { labelJenisIzin } from "@/lib/permissions";
 import { formatJam, formatTanggal, timeToMinutes, wibDate, wibMinutes, wibTime } from "@/lib/time";
 
@@ -63,12 +64,33 @@ export async function GET(request: Request) {
     );
     const p = presensiRows[0] ?? null;
 
-    const izinRows = await db.query<{ id: string; jenis: string; status: string; alasan: string }>(
-      `SELECT id, jenis, status, alasan FROM pkl_presensi_izin
+    const izinRows = await db.query<{
+      id: string;
+      jenis: string;
+      status: string;
+      alasan: string;
+      tanggal: string;
+      tanggal_selesai: string;
+      waktu_mulai: string | null;
+      waktu_selesai: string | null;
+    }>(
+      `SELECT id, jenis, status, alasan,
+              to_char(tanggal, 'YYYY-MM-DD') AS tanggal,
+              to_char(tanggal_selesai, 'YYYY-MM-DD') AS tanggal_selesai,
+              waktu_mulai::text AS waktu_mulai, waktu_selesai::text AS waktu_selesai
+       FROM pkl_presensi_izin
        WHERE peserta_id = $1 AND status = 'DISETUJUI' AND tanggal <= $2 AND tanggal_selesai >= $2`,
       [pesertaId, today],
     );
-    const izin = izinRows[0] ?? null;
+    // Bila ada beberapa izin pada hari yang sama, izin yang menutup jam masuk diutamakan.
+    const izinRentang = izinRows.map((i) => rentangIzinHari(i, today));
+    const idxPenutupMasuk = izinRentang.findIndex((r) =>
+      izinMenutupMasuk(r, hari.jamMasuk, hari.toleransi),
+    );
+    const izin = izinRows[idxPenutupMasuk >= 0 ? idxPenutupMasuk : 0] ?? null;
+    const rentangIzin = izin ? izinRentang[izinRows.indexOf(izin)] : null;
+    const izinMemblokirMasuk = idxPenutupMasuk >= 0;
+    const izinHinggaPulang = izinRentang.some((r) => izinSampaiPulang(r, hari.jamPulang));
 
     const checkedIn = !!p?.check_in_at;
     const leaveActive = !!p?.leave_out_at && !p?.return_at;
@@ -76,7 +98,7 @@ export async function GET(request: Request) {
     const menitSekarang = wibMinutes(now);
     const sudahJamPulang = menitSekarang >= jamPulangMenit;
 
-    const canMasuk = !hari.libur && !checkedIn && !izin && !sudahJamPulang;
+    const canMasuk = !hari.libur && !checkedIn && !izinMemblokirMasuk && !sudahJamPulang;
     const canIzinKeluar = !hari.libur && checkedIn && !p?.leave_out_at;
     const canKembali = !hari.libur && leaveActive;
     const canPulang = !hari.libur && checkedIn && !p?.check_out_at && !leaveActive && sudahJamPulang;
@@ -84,9 +106,11 @@ export async function GET(request: Request) {
     let alasanTidakBisa: string | null = null;
     if (hari.libur) {
       alasanTidakBisa = `${hari.namaLibur ?? `Hari ${hari.namaHari}`} — presensi tidak diwajibkan hari ini.`;
-    } else if (izin && !checkedIn) {
-      alasanTidakBisa = `Izin disetujui hari ini: ${labelJenisIzin(izin.jenis)}.`;
-    } else if (checkedIn && !p?.check_out_at && !sudahJamPulang) {
+    } else if (izin && !checkedIn && izinMemblokirMasuk) {
+      alasanTidakBisa = `Izin disetujui hari ini: ${labelJenisIzin(izin.jenis)}${
+        rentangIzin?.labelWaktu ? ` (${rentangIzin.labelWaktu} WIB)` : ""
+      }.`;
+    } else if (checkedIn && !p?.check_out_at && !sudahJamPulang && !izinHinggaPulang) {
       alasanTidakBisa = `Presensi pulang dibuka mulai ${hari.jamPulang.slice(0, 5)} WIB.`;
     } else if (!checkedIn && !izin && sudahJamPulang) {
       alasanTidakBisa = `Presensi masuk ditutup pukul ${hari.jamPulang.slice(0, 5)} WIB — Anda tercatat Alpha (tidak hadir) hari ini.`;
@@ -94,10 +118,11 @@ export async function GET(request: Request) {
 
     let badge = "Belum Presensi Masuk";
     if (hari.libur) badge = hari.namaLibur ?? "Hari Libur / Nonaktif";
-    else if (izin && !checkedIn) badge = `Izin: ${labelJenisIzin(izin.jenis)}`;
+    else if (izin && !checkedIn && izinMemblokirMasuk) badge = `Izin: ${labelJenisIzin(izin.jenis)}`;
     else if (!checkedIn && sudahJamPulang) badge = "Tidak Hadir (Alpha)";
     else if (p?.check_out_at) badge = "Presensi Hari Ini Selesai";
     else if (leaveActive) badge = "Sedang Izin Keluar";
+    else if (checkedIn && izin) badge = `Masuk · ${labelJenisIzin(izin.jenis)}`;
     else if (checkedIn) badge = "Sudah Presensi Masuk";
 
     return ok({
@@ -138,7 +163,14 @@ export async function GET(request: Request) {
           }
         : null,
       izin: izin
-        ? { id: izin.id, jenis: izin.jenis, label: labelJenisIzin(izin.jenis) }
+        ? {
+            id: izin.id,
+            jenis: izin.jenis,
+            label: labelJenisIzin(izin.jenis),
+            waktu: rentangIzin?.labelWaktu ?? null,
+            menutupMasuk: izinMemblokirMasuk,
+            sampaiPulang: izinHinggaPulang,
+          }
         : null,
       badge,
       aksi: {

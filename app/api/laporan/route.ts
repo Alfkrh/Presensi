@@ -2,6 +2,7 @@ import { requirePermission } from "@/lib/auth";
 import { getHariEfektif } from "@/lib/geo";
 import { getDb } from "@/lib/db";
 import { HttpError, ok, withApi } from "@/lib/http";
+import { labelJenisIzin } from "@/lib/permissions";
 import { loadWorkdays, workdaysBetween } from "@/lib/presensi-query";
 import {
   datesBetween,
@@ -182,7 +183,10 @@ export async function GET(request: Request) {
           }
         }
       }
-      const izinHari = izinDates.size;
+      // Hari yang sudah ada presensi masuk dihitung Hadir, bukan Izin (izin setengah hari).
+      const izinHari = [...izinDates].filter(
+        (d) => !prs.get(d)?.check_in_at,
+      ).length;
       // Hari ini baru dihitung alpha setelah jendela presensi masuk ditutup (jam pulang).
       const prHariIni = prs.get(today);
       const belumMasukHariIni =
@@ -222,27 +226,26 @@ export async function GET(request: Request) {
             continue;
           }
           const pr = prs.get(d);
+          const izinHariIni = izinList.find((i) => d >= i.tanggal && d <= i.tanggal_selesai);
           if (pr && pr.check_in_at) {
-            if (pr.verifikasi_status === "INVALID") {
-              sel[d] = {
-                kode: "A",
-                masuk: pr.jam_masuk,
-                pulang: pr.jam_pulang,
-                presensiId: pr.id,
-                keterangan: "Presensi tidak valid",
-              };
-            } else {
-              sel[d] = {
-                kode: pr.is_late ? "T" : "H",
-                masuk: pr.jam_masuk,
-                pulang: pr.jam_pulang,
-                presensiId: pr.id,
-                keterangan: pr.is_late ? "Terlambat" : "Hadir",
-              };
-            }
+            const keteranganHadir =
+              pr.verifikasi_status === "INVALID"
+                ? "Presensi tidak valid"
+                : pr.is_late
+                  ? "Terlambat"
+                  : "Hadir";
+            sel[d] = {
+              kode:
+                pr.verifikasi_status === "INVALID" ? "A" : pr.is_late ? "T" : "H",
+              masuk: pr.jam_masuk,
+              pulang: pr.jam_pulang,
+              presensiId: pr.id,
+              keterangan: izinHariIni
+                ? `${keteranganHadir} + ${labelJenisIzin(izinHariIni.jenis)}`
+                : keteranganHadir,
+            };
             continue;
           }
-          const izinHariIni = izinList.find((i) => d >= i.tanggal && d <= i.tanggal_selesai);
           if (izinHariIni) {
             sel[d] = {
               kode: kodeIzin(izinHariIni.jenis),

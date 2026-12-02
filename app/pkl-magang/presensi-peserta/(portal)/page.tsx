@@ -32,7 +32,13 @@ type Status = {
     fotoMasuk: string | null;
     fotoPulang: string | null;
   };
-  izin: null | { jenis: string; label: string };
+  izin: null | {
+    jenis: string;
+    label: string;
+    waktu: string | null;
+    menutupMasuk: boolean;
+    sampaiPulang: boolean;
+  };
   badge: string;
   aksi: {
     masuk: boolean;
@@ -341,6 +347,10 @@ export default function PortalPresensiPage() {
               <div className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-[11px] text-violet-800 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200">
                 <Icon name="mail" size={13} className="mr-1 inline" />
                 Izin disetujui hari ini: {status.izin.label}
+                {status.izin.waktu ? ` (${status.izin.waktu} WIB)` : ""}
+                {status.presensi?.masuk && status.izin.sampaiPulang
+                  ? " — presensi pulang tidak diwajibkan."
+                  : ""}
               </div>
             ) : null}
 

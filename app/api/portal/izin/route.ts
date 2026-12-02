@@ -38,6 +38,10 @@ export async function POST(request: Request) {
     if (waktuMulai && waktuSelesai && waktuSelesai <= waktuMulai) {
       throw new HttpError(400, "Waktu selesai harus setelah waktu mulai.");
     }
+    // Izin setengah hari butuh jam agar presensi masuk/pulang bisa dinilai sebagian.
+    if (jenis === "IZIN_SETENGAH_HARI" && (!waktuMulai || !waktuSelesai)) {
+      throw new HttpError(400, "Jam mulai dan jam selesai wajib diisi untuk izin setengah hari.");
+    }
     if (alasan.length < 5) throw new HttpError(400, "Alasan/keterangan wajib diisi minimal 5 karakter.");
     // Aturan final: lampiran wajib untuk SAKIT, opsional untuk jenis lain.
     if (jenis === "SAKIT" && !lampiran) {

@@ -154,9 +154,14 @@ export async function POST(request: NextRequest) {
       throw new HttpError(400, "Tanggal selesai tidak boleh sebelum tanggal mulai.");
     }
 
+    const suratData = str(body.surat);
+    if (!suratData) {
+      throw new HttpError(400, "Surat PKL/Magang wajib diunggah (JPG/PNG/PDF maksimal 6 MB).");
+    }
+
     const slug = nomorId.replace(/[^A-Za-z0-9]/g, "_");
     const fotoUrl = str(body.foto) ? await saveDataUrl(str(body.foto), "presensi", `${slug}-foto`) : null;
-    const suratUrl = str(body.surat) ? await saveDataUrl(str(body.surat), "surat", `${slug}-surat`) : null;
+    const suratUrl = await saveDataUrl(suratData, "surat", `${slug}-surat`);
 
     const inserted = await db.query<{ id: string }>(
       `INSERT INTO pkl_peserta
@@ -187,8 +192,14 @@ export async function PATCH(request: NextRequest) {
     const id = str(body.id);
     if (!UUID_RE.test(id)) throw new HttpError(400, "ID peserta tidak valid.");
 
-    const existing = await db.query<{ id: string; nomor_id: string; nama: string; status: string }>(
-      "SELECT id, nomor_id, nama, status FROM pkl_peserta WHERE id = $1",
+    const existing = await db.query<{
+      id: string;
+      nomor_id: string;
+      nama: string;
+      status: string;
+      surat_url: string | null;
+    }>(
+      "SELECT id, nomor_id, nama, status, surat_url FROM pkl_peserta WHERE id = $1",
       [id],
     );
     const old = existing[0];
@@ -233,9 +244,14 @@ export async function PATCH(request: NextRequest) {
       throw new HttpError(400, "Tanggal selesai tidak boleh sebelum tanggal mulai.");
     }
 
+    const suratData = str(body.surat);
+    if (!suratData && !old.surat_url) {
+      throw new HttpError(400, "Surat PKL/Magang wajib diunggah (JPG/PNG/PDF maksimal 6 MB).");
+    }
+
     const slug = nomorId.replace(/[^A-Za-z0-9]/g, "_");
     const fotoUrl = str(body.foto) ? await saveDataUrl(str(body.foto), "presensi", `${slug}-foto`) : null;
-    const suratUrl = str(body.surat) ? await saveDataUrl(str(body.surat), "surat", `${slug}-surat`) : null;
+    const suratUrl = suratData ? await saveDataUrl(suratData, "surat", `${slug}-surat`) : null;
 
     await db.query(
       `UPDATE pkl_peserta SET

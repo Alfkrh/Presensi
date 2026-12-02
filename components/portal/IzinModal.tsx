@@ -62,6 +62,9 @@ export function IzinModal({
     setError(null);
     if (!alasan.trim()) return setError("Alasan/keterangan wajib diisi.");
     if (tanggalSelesai < tanggal) return setError("Tanggal selesai tidak boleh sebelum tanggal mulai.");
+    if (jenis === "IZIN_SETENGAH_HARI" && (!waktuMulai || !waktuSelesai)) {
+      return setError("Jam mulai dan jam selesai wajib diisi untuk izin setengah hari.");
+    }
     if (jenis === "SAKIT" && !lampiran) {
       return setError("Lampiran surat/keterangan dokter wajib untuk izin Sakit.");
     }
@@ -138,10 +141,14 @@ export function IzinModal({
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Waktu Mulai (opsional)">
+          <Field
+            label={`Waktu Mulai${jenis === "IZIN_SETENGAH_HARI" ? " (wajib untuk setengah hari)" : " (opsional)"}`}
+          >
             <TextInput type="time" value={waktuMulai} onChange={(e) => setWaktuMulai(e.target.value)} />
           </Field>
-          <Field label="Waktu Selesai (opsional)">
+          <Field
+            label={`Waktu Selesai${jenis === "IZIN_SETENGAH_HARI" ? " (wajib untuk setengah hari)" : " (opsional)"}`}
+          >
             <TextInput
               type="time"
               value={waktuSelesai}

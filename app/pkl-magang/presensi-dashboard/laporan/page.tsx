@@ -614,7 +614,7 @@ export default function LaporanPresensiPage() {
                             {kode ? (
                               <button
                                 type="button"
-                                title={`${formatTanggal(t.tanggal)} · ${KODE_LABEL[kode] ?? kode}${
+                                title={`${formatTanggal(t.tanggal)} · ${cell?.keterangan ?? KODE_LABEL[kode] ?? kode}${
                                   cell?.masuk ? ` · Masuk ${cell.masuk}` : ""
                                 }${cell?.pulang ? ` · Pulang ${cell.pulang}` : ""}`}
                                 onClick={() => {
