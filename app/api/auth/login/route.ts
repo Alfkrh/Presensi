@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { HttpError, ok, withApi } from "@/lib/http";
 import { verifyPassword } from "@/lib/password";
 import type { Role } from "@/lib/permissions";
+import { formatTanggal, wibDate } from "@/lib/time";
 
 type LoginRow = {
   id: string;
@@ -12,6 +13,8 @@ type LoginRow = {
   role: Role;
   password_hash: string;
   peserta_id: string | null;
+  peserta_mulai: string | null;
+  peserta_selesai: string | null;
 };
 
 /**
@@ -31,7 +34,9 @@ export async function POST(request: NextRequest) {
     const ident = username.toLowerCase();
 
     const rows = await db.query<LoginRow>(
-      `SELECT DISTINCT u.id, u.username, u.nama, u.role, u.password_hash, u.peserta_id
+      `SELECT DISTINCT u.id, u.username, u.nama, u.role, u.password_hash, u.peserta_id,
+              to_char(p.tanggal_mulai, 'YYYY-MM-DD') AS peserta_mulai,
+              to_char(p.tanggal_selesai, 'YYYY-MM-DD') AS peserta_selesai
        FROM app_users u
        LEFT JOIN pkl_peserta p ON p.id = u.peserta_id
        WHERE u.aktif = TRUE
@@ -47,6 +52,14 @@ export async function POST(request: NextRequest) {
     if (!user) throw new HttpError(401, "Nomor ID/username atau kata sandi salah.");
     if (!verifyPassword(password, user.password_hash)) {
       throw new HttpError(401, "Nomor ID/username atau kata sandi salah.");
+    }
+
+    // Peserta baru dapat masuk mulai tanggal_mulai periode PKL/Magang-nya.
+    if (user.role === "peserta" && user.peserta_mulai && wibDate() < user.peserta_mulai) {
+      throw new HttpError(
+        403,
+        `Akun belum dapat digunakan. Periode PKL/Magang Anda dimulai pada ${formatTanggal(user.peserta_mulai)}. Silakan masuk mulai tanggal tersebut.`,
+      );
     }
 
     const token = await signToken({
