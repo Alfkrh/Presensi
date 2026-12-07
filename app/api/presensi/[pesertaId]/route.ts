@@ -2,6 +2,7 @@ import { requirePermission } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { uploadFileUrl } from "@/lib/files";
 import { HttpError, ok, withApi } from "@/lib/http";
+import { terlambatEfektif } from "@/lib/keterlambatan";
 import { formatJam, formatTanggal, wibDate } from "@/lib/time";
 
 type PresensiRow = {
@@ -27,6 +28,7 @@ type PresensiRow = {
   check_out_foto_url: string | null;
   is_late: boolean;
   menit_terlambat: number;
+  status_keterlambatan: string | null;
   verifikasi_status: string;
   verified_catatan: string | null;
   verified_by_name: string | null;
@@ -77,10 +79,12 @@ export async function GET(
       `SELECT pr.*, pr.tanggal::text AS tanggal,
               pr.check_in_lat::float8 AS check_in_lat, pr.check_in_lng::float8 AS check_in_lng,
               pr.check_out_lat::float8 AS check_out_lat, pr.check_out_lng::float8 AS check_out_lng,
-              va.nama AS verified_by_name, ma.nama AS manual_by_name
+              va.nama AS verified_by_name, ma.nama AS manual_by_name,
+              k.status_proses AS status_keterlambatan
        FROM pkl_presensi pr
        LEFT JOIN app_users va ON va.id = pr.verified_by_user_id
        LEFT JOIN app_users ma ON ma.id = pr.manual_by_user_id
+       LEFT JOIN pkl_presensi_keterlambatan k ON k.presensi_id = pr.id
        WHERE pr.peserta_id = $1 AND pr.tanggal = $2`,
       [pesertaId, tanggal],
     );
@@ -208,8 +212,10 @@ export async function GET(
             isManual: p.is_manual,
             manualAlasan: p.manual_alasan,
             manualBy: p.manual_by_name,
-            isLate: p.is_late,
-            menitTerlambat: p.menit_terlambat,
+            isLate: terlambatEfektif(p.is_late, p.status_keterlambatan),
+            menitTerlambat: terlambatEfektif(p.is_late, p.status_keterlambatan)
+              ? p.menit_terlambat
+              : 0,
             verifikasiStatus: p.verifikasi_status,
             verifiedCatatan: p.verified_catatan,
             verifiedBy: p.verified_by_name,

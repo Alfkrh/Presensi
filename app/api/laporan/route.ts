@@ -2,6 +2,7 @@ import { requirePermission } from "@/lib/auth";
 import { getHariEfektif } from "@/lib/geo";
 import { getDb } from "@/lib/db";
 import { HttpError, ok, withApi } from "@/lib/http";
+import { terlambatEfektif } from "@/lib/keterlambatan";
 import { labelJenisIzin } from "@/lib/permissions";
 import { loadWorkdays, workdaysBetween } from "@/lib/presensi-query";
 import {
@@ -98,15 +99,19 @@ export async function GET(request: Request) {
         is_late: boolean;
         verifikasi_status: string;
         source: string;
+        status_keterlambatan: string;
         jam_masuk: string | null;
         jam_pulang: string | null;
       }>(
         `SELECT pr.id, pr.peserta_id, to_char(pr.tanggal, 'YYYY-MM-DD') AS tanggal,
                 pr.check_in_at::text AS check_in_at, pr.check_out_at::text AS check_out_at,
                 pr.is_late, pr.verifikasi_status, pr.source,
+                coalesce(k.status_proses, 'BELUM_DIPROSES') AS status_keterlambatan,
                 to_char(pr.check_in_at AT TIME ZONE 'Asia/Jakarta', 'HH24:MI') AS jam_masuk,
                 to_char(pr.check_out_at AT TIME ZONE 'Asia/Jakarta', 'HH24:MI') AS jam_pulang
-         FROM pkl_presensi pr WHERE pr.tanggal BETWEEN $1 AND $2`,
+         FROM pkl_presensi pr
+         LEFT JOIN pkl_presensi_keterlambatan k ON k.presensi_id = pr.id
+         WHERE pr.tanggal BETWEEN $1 AND $2`,
         [dari, sampai],
       ),
       db.query<{
@@ -167,7 +172,9 @@ export async function GET(request: Request) {
       const hariKerja = workdaysBetween(info, start, end);
 
       const hadir = [...prs.values()].filter((x) => x.check_in_at).length;
-      const terlambat = [...prs.values()].filter((x) => x.check_in_at && x.is_late).length;
+      const terlambat = [...prs.values()].filter(
+        (x) => x.check_in_at && terlambatEfektif(x.is_late, x.status_keterlambatan),
+      ).length;
       const tidakValid = [...prs.values()].filter(
         (x) => x.check_in_at && x.verifikasi_status === "INVALID",
       ).length;
@@ -224,15 +231,18 @@ export async function GET(request: Request) {
           const pr = prs.get(d);
           const izinHariIni = izinList.find((i) => d >= i.tanggal && d <= i.tanggal_selesai);
           if (pr && pr.check_in_at) {
+            const terlambat = terlambatEfektif(pr.is_late, pr.status_keterlambatan);
             const keteranganHadir =
               pr.verifikasi_status === "INVALID"
                 ? "Presensi tidak valid"
-                : pr.is_late
+                : terlambat
                   ? "Terlambat"
-                  : "Hadir";
+                  : pr.is_late
+                    ? "Hadir (keterlambatan diterima)"
+                    : "Hadir";
             sel[d] = {
               kode:
-                pr.verifikasi_status === "INVALID" ? "A" : pr.is_late ? "T" : "H",
+                pr.verifikasi_status === "INVALID" ? "A" : terlambat ? "T" : "H",
               masuk: pr.jam_masuk,
               pulang: pr.jam_pulang,
               presensiId: pr.id,

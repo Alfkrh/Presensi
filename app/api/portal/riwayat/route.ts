@@ -2,6 +2,7 @@ import { requirePeserta, requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { uploadFileUrl } from "@/lib/files";
 import { ok, withApi } from "@/lib/http";
+import { terlambatEfektif } from "@/lib/keterlambatan";
 import { labelJenisIzin } from "@/lib/permissions";
 import {
   addDays,
@@ -44,15 +45,18 @@ export async function GET(request: Request) {
       pulang: string | null;
       is_late: boolean;
       verifikasi_status: string;
+      status_keterlambatan: string;
     }>(
       `SELECT to_char(tanggal, 'YYYY-MM-DD') AS tanggal,
               to_char(check_in_at AT TIME ZONE 'Asia/Jakarta', 'HH24:MI') AS masuk,
               to_char(leave_out_at AT TIME ZONE 'Asia/Jakarta', 'HH24:MI') AS keluar,
               to_char(return_at AT TIME ZONE 'Asia/Jakarta', 'HH24:MI') AS kembali,
               to_char(check_out_at AT TIME ZONE 'Asia/Jakarta', 'HH24:MI') AS pulang,
-              is_late, verifikasi_status
-       FROM pkl_presensi
-       WHERE peserta_id = $1 AND tanggal BETWEEN $2 AND $3 ORDER BY tanggal`,
+              is_late, verifikasi_status,
+              coalesce(k.status_proses, 'BELUM_DIPROSES') AS status_keterlambatan
+       FROM pkl_presensi pr
+       LEFT JOIN pkl_presensi_keterlambatan k ON k.presensi_id = pr.id
+       WHERE pr.peserta_id = $1 AND tanggal BETWEEN $2 AND $3 ORDER BY tanggal`,
       [pesertaId, days[0], days[days.length - 1]],
     );
     const byDate = new Map(presensi.map((p) => [p.tanggal, p]));
@@ -105,7 +109,7 @@ export async function GET(request: Request) {
                 keluar: p.keluar,
                 kembali: p.kembali,
                 pulang: p.pulang,
-                isLate: p.is_late,
+                isLate: terlambatEfektif(p.is_late, p.status_keterlambatan),
                 status: p.verifikasi_status,
                 selesai: !!p.pulang,
               }

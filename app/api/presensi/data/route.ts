@@ -2,6 +2,7 @@ import { requirePermission } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { getHariEfektif } from "@/lib/geo";
 import { HttpError, ok, withApi } from "@/lib/http";
+import { terlambatEfektif } from "@/lib/keterlambatan";
 import { loadWorkdays, workdaysBetween } from "@/lib/presensi-query";
 import { formatTanggal, timeToMinutes, wibDate, wibMinutes } from "@/lib/time";
 
@@ -85,11 +86,15 @@ export async function GET(request: Request) {
         check_out_at: string | null;
         is_late: boolean;
         verifikasi_status: string;
+        status_keterlambatan: string;
       }>(
         `SELECT pr.peserta_id, to_char(pr.tanggal, 'YYYY-MM-DD') AS tanggal,
                 pr.check_in_at::text AS check_in_at, pr.check_out_at::text AS check_out_at,
-                pr.is_late, pr.verifikasi_status
-         FROM pkl_presensi pr WHERE pr.tanggal BETWEEN $1 AND $2`,
+                pr.is_late, pr.verifikasi_status,
+                coalesce(k.status_proses, 'BELUM_DIPROSES') AS status_keterlambatan
+         FROM pkl_presensi pr
+         LEFT JOIN pkl_presensi_keterlambatan k ON k.presensi_id = pr.id
+         WHERE pr.tanggal BETWEEN $1 AND $2`,
         [dari, sampai],
       ),
       db.query<{
@@ -124,7 +129,9 @@ export async function GET(request: Request) {
     let rows = peserta.map((p) => {
       const list = presensiByPeserta.get(p.id) ?? [];
       const hadir = list.filter((x) => x.check_in_at).length;
-      const terlambat = list.filter((x) => x.check_in_at && x.is_late).length;
+      const terlambat = list.filter(
+        (x) => x.check_in_at && terlambatEfektif(x.is_late, x.status_keterlambatan),
+      ).length;
       const pulang = list.filter((x) => x.check_out_at).length;
       const tidakValid = list.filter((x) => x.verifikasi_status === "INVALID").length;
 

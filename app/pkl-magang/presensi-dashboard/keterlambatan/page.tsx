@@ -59,7 +59,7 @@ type Response = {
 
 const STATUS_LABEL: Record<string, string> = {
   BELUM_DIPROSES: "Terlambat (Belum Diproses)",
-  DITERIMA_DENGAN_ALASAN: "Diterima dengan Alasan",
+  DITERIMA_DENGAN_ALASAN: "Diterima dengan Alasan (Hadir)",
   DITOLAK: "Ditolak",
   DIABAIKAN: "Diabaikan",
 };
@@ -137,7 +137,9 @@ export default function KeterlambatanPage() {
         statusProses: prosesStatus,
         catatanAdmin: catatan,
       });
-      showToast("Status keterlambatan tersimpan. Jam check-in asli tidak diubah.");
+      showToast(
+        "Status keterlambatan tersimpan. Jam check-in asli tidak diubah; keterlambatan yang diterima dicatat sebagai Hadir.",
+      );
       setSelected(null);
       setCatatan("");
       load();
@@ -153,7 +155,7 @@ export default function KeterlambatanPage() {
       <PageHeader
         icon="clock"
         title="Kelola Keterlambatan"
-        description="Tindak lanjut peserta dengan jam check-in melewati jam masuk acuan. Proses hanya menyimpan alasan dan status."
+        description="Tindak lanjut peserta dengan jam check-in melewati jam masuk acuan. Keterlambatan yang diterima dengan alasan dicatat sebagai Hadir."
         badge={
           <Badge tone="amber" dot>
             {data?.ringkasan.belumDiproses ?? 0} belum diproses
@@ -164,7 +166,8 @@ export default function KeterlambatanPage() {
       <Alert tone="info" title="Keterlambatan dihitung server">
         Keterlambatan dihitung dari <strong>CHECK_IN setelah jam masuk acuan hari itu</strong> (acuan{" "}
         {data?.acuan ?? "07:30"} WIB). Pemrosesan <strong>tidak mengubah jam check-in</strong> dan{" "}
-        <strong>tidak membuat presensi baru</strong>.
+        <strong>tidak membuat presensi baru</strong>. Status <strong>Diterima dengan alasan</strong>{" "}
+        membuat presensi dihitung <strong>Hadir</strong>, bukan Terlambat.
       </Alert>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -402,8 +405,8 @@ export default function KeterlambatanPage() {
             </div>
 
             <Alert tone="info">
-              Jam presensi masuk asli tidak dapat diubah dari halaman ini. Proses hanya menyimpan
-              alasan dan status keterlambatan.
+              Jam presensi masuk asli tidak dapat diubah dari halaman ini. Keterlambatan berstatus
+              diterima dengan alasan dihitung Hadir pada laporan dan riwayat presensi.
             </Alert>
 
             {data?.canProcess ? (
